@@ -31,8 +31,8 @@ func _ready():
 	frame.texture=preload("res://art/portrait.png")
 	frame.position=Vector2(38,238)
 	frame.scale=Vector2(2,2)
-	frame.add_child(face)
-	face.position=Vector2(4,4)
+	add_child(face)
+	face.position=frame.position+Vector2(6,6)
 	add_child(badge)
 	Paper.style(badge,"wood")
 	badge.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -62,8 +62,9 @@ func advance():
 	var parts=lines.pop_front().split("|")
 	var who=parts[0]
 	frame.visible=NAMES.has(who)
+	face.visible=frame.visible
 	if frame.visible:
-		face.texture=load("res://art/"+who+"_"+(parts[2] if parts.size()>2 else "neutral")+".png")
+		face.texture=preload("res://person.gd").portrait(who,parts[2] if parts.size()>2 else "neutral")
 	box.content_margin_left=128 if frame.visible else 20
 	badge.text=NAMES.get(who,who)
 	badge.position=Vector2(156 if frame.visible else 48,238)

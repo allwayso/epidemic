@@ -1,11 +1,10 @@
 extends Node2D
 
 @onready var player := CharacterBody2D.new()
-@onready var actor := Sprite2D.new()
+@onready var actor=preload("res://person.gd").new("me")
 @onready var camera := Camera2D.new()
 var facing := "down"
 var elapsed := 0.0
-var frames := {}
 var animated := []
 var trees := []
 @onready var guide := CanvasLayer.new()
@@ -16,10 +15,6 @@ var pulse := 0.0
 
 
 func _ready():
-	for motion in ["idle","walk"]:
-		for side in ["down","up","side"]:
-			var key=motion+"_"+side
-			frames[key]=load("res://art/farmer_"+key+".png")
 	for s in $Village.find_children("*","Sprite2D",true,false):
 		if s.has_meta("fps"): animated.append(s)
 		if s.name.begins_with("tree_"): trees.append(s)
@@ -31,12 +26,7 @@ func _ready():
 	feet.shape.radius=5
 	feet.position.y=-4
 	player.add_child(feet)
-	var shadow=Sprite2D.new()
-	shadow.texture=preload("res://art/shadow_small.png")
-	player.add_child(shadow)
 	player.add_child(actor)
-	actor.centered=false
-	actor.offset=Vector2(-24,-39)
 	player.add_child(camera)
 	camera.limit_left=0
 	camera.limit_top=0
@@ -82,11 +72,7 @@ func _physics_process(delta):
 	elif d.y:
 		facing="up" if d.y<0 else "down"
 		actor.flip_h=false
-	var moving=d.length_squared()>0
-	var action="walk" if moving else "idle"
-	actor.texture=frames[action+"_"+facing]
-	actor.hframes=6 if moving else 4
-	actor.frame=int(elapsed*(11 if moving else 4))%actor.hframes
+	actor.pose(facing,player.velocity.length())
 	pulse-=delta
 	if pulse<=0:
 		pulse=0.06

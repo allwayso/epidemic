@@ -83,9 +83,9 @@ func prop(parent,path,pos):
 	return node
 
 func actor(parent,id,pos):
-	var n=prop(parent,"res://art/"+id+"_idle_down_2f.png",pos)
-	n.hframes=2
-	n.offset=Vector2(-8,-30)
+	var n=preload("res://person.gd").new(id)
+	n.position=pos
+	parent.add_child(n)
 	return n
 
 func begin():
@@ -223,7 +223,6 @@ func _process(delta):
 			worry=true
 			thought=5
 	thought=maxf(0,thought-delta)
-	for actor_node in outdoors.values():actor_node.frame=int(world.elapsed*2)%2
 	objective.text=GOALS[phase]+("   M 地图" if not inside.room else "")
 	if thought>0:objective.text="石头晒了一天，她上来会烫脚吧。"
 	if phase=="walk" and place()=="Kitchen":objective.text="靠近长桌，按 F 摆碗"
@@ -297,10 +296,13 @@ func room_changed():
 			if phase=="photo":seat_guests()
 
 func seat_guests():
-	var seats={"zhou":Vector2(-50,46),"xiao":Vector2(-10,46),"he":Vector2(30,46),"chen":Vector2(-83,68),"xu":Vector2(-50,86),"ma":Vector2(30,86)}
+	var seats={"zhou":Vector2(-50,48),"xiao":Vector2(-10,48),"he":Vector2(30,48),"chen":Vector2(-83,68),"xu":Vector2(-50,79),"ma":Vector2(30,79)}
 	guests.clear()
 	for id in seats:
-		guests.append(actor(inside.room.get_node("Furniture"),id,seats[id]))
+		var guest=actor(inside.room.get_node("Furniture"),id,seats[id])
+		if id in ["ma","xu"]:guest.pose("up")
+		if id=="chen":guest.pose("side")
+		guests.append(guest)
 
 func act(id):
 	match id:
@@ -311,15 +313,12 @@ func act(id):
 		"case":
 			waiting=true
 			var girl=outdoors.xiao
-			girl.texture=preload("res://art/xiao_walk_up_4f.png")
-			girl.hframes=4
+			girl.pose("up",68.0)
 			var run=create_tween().set_parallel()
 			run.tween_property(girl,"position",Vector2(895,1350),1.0)
 			run.tween_property(bag,"position",Vector2(895,1369),1.0)
-			run.tween_method(func(t):girl.frame=int(t)%4,0.0,12.0,1.0)
 			await run.finished
-			girl.texture=preload("res://art/xiao_idle_down_2f.png")
-			girl.hframes=2
+			girl.pose("down")
 			await say("welcome")
 			waiting=false
 			step("home")
@@ -339,7 +338,10 @@ func act(id):
 			dusk.tint.color=Color("fff2df")
 			smoke()
 			seat_guests()
-			hero.position=Vector2(-10,87)
+			# Keep the player's collision circle out of the chair during supper.
+			hero.hide()
+			var seat=actor(inside.room.get_node("Furniture"),"me",Vector2(-10,79))
+			seat.pose("up")
 			var lines=[]
 			for key in ["zhou","chen","xu","boots"]:
 				lines.append_array(data.get(key+("_yes" if flags.has(key) else "_no"),[]))
@@ -348,7 +350,9 @@ func act(id):
 			await dialog.play(lines+data.supper)
 			dialog.position.y=0
 			inside.title.show()
+			seat.queue_free()
 			hero.position=Vector2(60,86)
+			hero.show()
 			step("photo")
 		"photo":
 			flags.job=await say("photo","jobs")
