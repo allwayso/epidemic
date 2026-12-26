@@ -71,14 +71,15 @@ func _physics_process(delta):
 	var d=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 	d+=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	if guide.visible or indoors.frozen() or (story and story.locked()): d=Vector2.ZERO
-	player.velocity=d.normalized()*(124 if Input.is_key_pressed(KEY_SHIFT) else actor.WALK_SPEED)
+	var sprinting=Input.is_key_pressed(KEY_SHIFT)
+	player.velocity=d.normalized()*(124 if sprinting else actor.WALK_SPEED)
 	player.move_and_slide()
 	elapsed+=delta
 	if d.x:
 		facing="left" if d.x<0 else "right"
 	elif d.y:
 		facing="up" if d.y<0 else "down"
-	actor.pose(facing,not player.velocity.is_zero_approx())
+	actor.pose(facing,not player.velocity.is_zero_approx(),sprinting)
 	pulse-=delta
 	if pulse<=0:
 		pulse=0.06

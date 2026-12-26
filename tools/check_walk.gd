@@ -13,6 +13,14 @@ func press(code):
 	e.pressed=false
 	root.push_input(e)
 
+func hold_shift(held):
+	var e=InputEventKey.new()
+	e.keycode=KEY_SHIFT
+	e.physical_keycode=KEY_SHIFT
+	e.pressed=held
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
 func click(x,y):
 	var e=InputEventMouseButton.new()
 	e.position=Vector2(x,y)
@@ -45,9 +53,16 @@ func run():
 	assert(ui.phase==0.0)
 	press(KEY_SPACE)
 	for i in 8:
-		ui._process(0.25)
+		ui._process(0.125)
 		assert(ui.phase==(i+1)%8)
+	hold_shift(true)
+	ui._process(0.25)
+	assert(ui.phase==3 and ui.playback_rate()==3)
+	hold_shift(false)
+	ui._process(0.25)
+	assert(ui.phase==5 and ui.playback_rate()==2)
 	press(KEY_SPACE)
+	click(247,18)
 	await snap("grid")
 	click(421,18)
 	assert(ui.rate==0)

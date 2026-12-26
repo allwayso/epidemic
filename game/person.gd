@@ -6,12 +6,14 @@ const MOODS=["neutral","happy","thinking","surprised"]
 const FACES=preload("res://cast/faces.png")
 const WALK_SPEED=76.0
 const WALK_FRAMES=8
-const WALK_FPS=4.0
+const WALK_FPS=8.0
+const SPRINT_RATE=1.5
 const WALK=preload("res://cast/walk.png")
 var role:int
 var clock=0.0
 var direction="down"
 var moving=false
+var walk_rate=1.0
 var walk_phase=0.0
 var blink_offset:float
 
@@ -38,15 +40,16 @@ func _init(id:String):
 	shadow.position.y=-1
 	add_child(shadow)
 
-func pose(facing:String,walking:bool=false):
+func pose(facing:String,walking:bool=false,sprinting:bool=false):
 	direction=facing
 	moving=walking
+	walk_rate=SPRINT_RATE if sprinting else 1.0
 	if not moving:walk_phase=0.0
 	show_frame()
 
 func _process(delta):
 	clock+=delta
-	if moving:walk_phase=fmod(walk_phase+delta*WALK_FPS,WALK_FRAMES)
+	if moving:walk_phase=fmod(walk_phase+delta*WALK_FPS*walk_rate,WALK_FRAMES)
 	show_frame()
 
 func show_frame():

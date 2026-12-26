@@ -8,7 +8,7 @@ const NAMES=preload("res://dialogue.gd").NAMES
 const CAST=["me","ma","he","chen","zhou","xiao","xu"]
 const DIRS=["down","left","right","up"]
 const TITLES=["向下","向左","向右","向上"]
-const RATES=[0.25,0.5,1.0,1.5]
+const RATES=[0.25,0.5,1.0,Person.SPRINT_RATE]
 const INK=Color("203d36")
 const DEEP=Color("152f2c")
 const LINE=Color("49675a")
@@ -21,6 +21,7 @@ var standalone=false
 var was_paused=false
 var playing=true
 var rate=2
+var shift_held=false
 var phase=0.0
 var selected=-1
 var hover=""
@@ -80,10 +81,17 @@ func display_frame():
 		actor.show_frame()
 	queue_redraw()
 
+func playback_rate():
+	return RATES.size()-1 if shift_held else rate
+
 func _process(delta):
+	var shift=Input.is_key_pressed(KEY_SHIFT)
+	if shift!=shift_held:
+		shift_held=shift
+		queue_redraw()
 	if not playing:return
 	var old=int(phase)
-	phase=fmod(phase+delta*Person.WALK_FPS*RATES[rate],Person.WALK_FRAMES)
+	phase=fmod(phase+delta*Person.WALK_FPS*RATES[playback_rate()],Person.WALK_FRAMES)
 	if old!=int(phase):display_frame()
 
 func activate(key:String):
@@ -187,7 +195,7 @@ func toolbar():
 	for i in Person.WALK_FRAMES:
 		button("frame"+str(i),238+i*20,18,"0"+str(i+1),int(phase)==i)
 	for i in RATES.size():
-		button("rate"+str(i),406+i*42,40,["0.25×","0.5×","1×","1.5×"][i],rate==i)
+		button("rate"+str(i),406+i*42,40,["0.25×","0.5×","1×","1.5×"][i],playback_rate()==i)
 	button("close",588,44,"关闭")
 
 func tabs():
@@ -259,5 +267,5 @@ func _draw():
 	label("点击角色放大" if selected<0 else "点击全员返回",51,347,GOLD)
 	label("空格  播放 / 暂停",196,347)
 	label("← →  逐帧",316,347)
-	label("↑ ↓  调速",421,347)
+	label("↑ ↓ 调速   Shift 1.5×",444,347)
 	label("F2  关闭" if standalone else "F2  返回游戏",585,347,GOLD)
