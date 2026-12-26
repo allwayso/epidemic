@@ -32,3 +32,12 @@ func _draw():
 	var point=Vector2(320,180)+(avatar.position-Vector2(896,800))*0.22
 	draw_circle(point,6,Color.WHITE)
 	draw_circle(point,4,Color("fa522c"))
+	if story and story.season.active:
+		var game=story.season
+		for key in game.choices:
+			var pos=Vector2(320,180)+(game.targets[key].world-Vector2(896,800))*0.22
+			draw_circle(pos,4,Color("28223e"))
+			draw_circle(pos,3,Color("ffdf63") if key==game.track else Color("9ee3bd"))
+		if game.track!="":
+			draw_string(font,Vector2(16,160),game.targets[game.track].verb,-1,-1,12,PAPER)
+			if game.choices.size()>1:draw_string(font,Vector2(16,190),"Q 切换目标",-1,-1,12,PAPER)

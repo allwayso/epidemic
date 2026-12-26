@@ -100,6 +100,17 @@ func _physics_process(delta):
 			nearest=s
 	hint.visible=(not scene.story or (nearest and nearest.get_parent().name=="PlayerHome" and not scene.story.covers_hint())) and nearest!=null and not scene.guide.visible and not scene.indoors.room and not scene.indoors.busy and scene.indoors.door==null
 	if hint.visible:hint.position=nearest.global_position-Vector2(20,59)
+	# The independent scenery preview loops. The story uses the village clock.
+	if scene.story:
+		var current=scene.story
+		if current.phase in ["meet","case"]:
+			if not current.curtain.visible:timer+=delta
+			train.visible=timer<20
+			train.position.x=1100+roundf(pow(maxf(0,timer-8),2)*14)
+		else:
+			var chapter=current.season.chapter if current.season.active else 1
+			train_at(current.calendar.minutes,chapter)
+		return
 	# Dwell at the platform, then accelerate and brake smoothly on each loop.
 	timer=fmod(timer+delta,32.0)
 	var t=maxf(timer-8.0,0.0)
@@ -107,3 +118,15 @@ func _physics_process(delta):
 	train.position.x=roundf(1100+travel*3.2)
 	if train.position.x>2210:train.position.x-=2560
 
+func train_at(minutes,chapter):
+	train.hide()
+	if chapter in [3,4]:return
+	var stops=[480,1020]
+	if chapter<5:stops.append(1044)
+	for stop in stops:
+		var t=minutes-stop
+		if t < -10 or t > 12:continue
+		var way=-1 if stop==1044 else 1
+		train.show()
+		train.position.x=1100+way*roundf(14*(pow(maxf(0,t-2),2)-pow(minf(0,t),2)))
+		return

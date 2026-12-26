@@ -53,3 +53,37 @@ func chirp(night:bool):
 			data.encode_s16(2*(length*n+i),int(22000*sin(phase)*env))
 	sound.data=data
 	return sound
+# Diegetic one-shots, generated once. A brief double click for the shutter
+# and a damped low resonance for the wooden front door.
+var samples={}
+func sound_effect(kind):
+	if not samples.has(kind):samples[kind]=build_sound(kind)
+	var player=AudioStreamPlayer.new()
+	add_child(player)
+	player.stream=samples[kind]
+	player.volume_db=-13 if kind=="camera" else -10
+	player.finished.connect(player.queue_free)
+	player.play()
+
+func build_sound(kind):
+	var sound=AudioStreamWAV.new()
+	sound.mix_rate=RATE
+	sound.format=AudioStreamWAV.FORMAT_16_BITS
+	var bytes=PackedByteArray()
+	var impacts=[0.0,0.086] if kind=="camera" else [0.0,0.23,0.53]
+	var length=int((impacts.back()+0.26)*RATE)
+	bytes.resize(2*length)
+	var filtered=0.0
+	for i in length:
+		filtered=0.75*filtered+0.25*rng.randf_range(-1,1)
+		var sample=0.0
+		for hit in impacts:
+			var t=float(i)/RATE-hit
+			if t<0 or t>0.26:continue
+			if kind=="camera":
+				sample+=exp(-t*80)*(filtered+0.22*sin(TAU*1264*t))
+			else:
+				sample+=exp(-t*22)*(filtered*0.5+0.38*sin(TAU*167*t)+0.18*sin(TAU*265*t))
+		bytes.encode_s16(2*i,int(clampf(sample,-1,1)*26000))
+	sound.data=bytes
+	return sound

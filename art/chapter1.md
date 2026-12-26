@@ -2,7 +2,7 @@
 
 [第一章试玩](../docs/12-第一章试玩.md) · [对白数据](../game/story/day1.json)
 
-两幕均用内置 imagegen 生成，原尺寸 PNG 直接放在游戏目录。Godot 在 640 × 360 的画面下方叠加中文对话框，按 F 翻页。下面记录最终使用的提示词。
+三幕均用内置 imagegen 生成，原尺寸 PNG 直接放在游戏目录。Godot 在 640 × 360 的画面下方叠加中文对话框，按 F 翻页。下面记录最终使用的提示词。
 
 ## 月台重逢
 
@@ -20,3 +20,8 @@ One full-screen horizontal 16:9 illustrated memory scene for an original nostalg
 ## 声音
 
 [接站配乐](../game/audio/return.ogg)由 Sound 为本作生成。吉他起句，木管回应，剪去尾部留白后以 Ogg Vorbis 随游戏播放一次。车轮声在[章节脚本](../game/chapter.gd)中合成，室外鸟声与夜虫在[声音脚本](../game/village_audio.gd)中合成。
+## 第五章的晚饭
+
+[餐桌插画](../game/cg/supper.png)以第一章接站原画为人物和画风参考，使用内置 imagegen。两人换了座位，同一只青花碗里是两枚荷包蛋。
+
+Make a NEW original standalone 16:9 landscape full-bleed illustration as the FINAL chapter cutscene of the same countryside pixel-art anime story RPG. The attached earlier cutscene is reference ONLY for the existing character designs and illustration style. Now they are INDOORS at dusk, sitting at the small wooden table in an old village farmhouse kitchen. Only TWO people, no little girl. Reverse their positions from the first scene. Camera is close to the seated son's shoulder looking slightly down across the table, from the right. The mother, age 49, with exactly the same short softly curled chestnut hair and distinct silver streak, ivory blouse with rolled sleeves and green apron, seated on the LEFT, is the focal point. Her face is seen three-quarter view, eyes open, calm, tired, very thoughtful and searching. She is looking at her grown child with her mouth closed, caught unable to answer his question. No smile, no tears, no horror. She has just slid a steaming BLUE AND WHITE floral porcelain noodle bowl across the table toward him with her fingertips. In the middle of the picture, clearly show exactly TWO small poached eggs with sunny yellow yolks nestled on the noodles and spring onions, a very thin plume of steam catches a beam of evening light. A plain overturned lid on the table beside the bowl, wooden chopsticks. The 22 year old Chinese young man on the RIGHT seen mostly from behind and in profile: exact same tousled short black hair with a single curl sticking up, green hooded jacket and cream hoodie, no bag. His eyes are lowered to the bowl. Characters feel like mother and son. Honey light coming from the kitchen on one side and a small square window looking over distant dark blue hills and blue hour sky behind them, cozy wooden cupboards. Quiet, unspoken and emotionally ambiguous. Same warm detailed nostalgic Japanese anime hand-pixelled game art with crisp pixel outlines and subtle dithering. Very important composition: place BOTH faces AND the whole bowl in the TOP TWO THIRDS of the frame. BOTTOM THIRD IS JUST EXTENSION OF TABLETOP, unobtrusive, because a dialogue box will be added in game later. No lettering, no UI, no frames, no split screen, no station, no suitcase.

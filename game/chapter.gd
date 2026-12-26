@@ -7,7 +7,7 @@ const GOALS={
 	"home":"向北到路口，左拐回蓝顶小屋",
 	"settle":"试种小萝卜，或到床边写日记","bread":"有空去广场东边的面包店还盘子",
 	"walk":"想聚餐时，去公共厨房摆碗","photo":"查看厨房北墙上的旧照片",
-	"night":"回蓝顶小屋，在床边写日记","end":"第一章完  ·  自由散步"
+	"night":"回蓝顶小屋，在床边写日记","end":"床边睡到明天，开始第二章","spring":""
 }
 const FIELD=Vector2(392,1168)
 const FARM=["除草","翻土","播种小萝卜","浇水"]
@@ -22,6 +22,7 @@ var dialog=preload("res://dialogue.gd").new()
 var objective=Label.new()
 var tip=Label.new()
 var curtain=ColorRect.new()
+var season=preload("res://season.gd").new()
 var phase="meet"
 var flags={"farm":0,"lamp":false}
 var outdoors={}
@@ -99,6 +100,8 @@ func _ready():
 		if obj is Sprite2D and obj.position.distance_to(FIELD)<2:obj.hide()
 	flags.known={}
 	dialog.known=flags.known
+	add_child(season)
+	season.setup(self)
 	begin()
 
 func prop(parent,path,pos):
@@ -124,7 +127,7 @@ func begin():
 	if FileAccess.file_exists(save_path):
 		var old=JSON.parse_string(FileAccess.get_file_as_string(save_path))
 		if old is Dictionary and old.has("phase") and old.phase in GOALS:
-			if await dialog.play(["春见村|第一章　回村"],["继续上次的故事","从月台重新开始"])==0:
+			if await dialog.play(["春见村|"+("第 %d 章"%int(old.life.chapter) if old.has("life") else "第一章　回村")],["继续上次的故事","从月台重新开始"])==0:
 				flags.merge(old,true)
 				flags.farm=int(flags.farm)
 				phase=old.phase
@@ -135,6 +138,7 @@ func begin():
 					if flags.farm==4:flags.sown=1
 				calendar.restore(flags)
 				hero.position=Vector2(old.x,old.y)
+				if phase=="spring":season.load_life()
 
 				curtain.hide()
 				refresh()
@@ -190,7 +194,7 @@ func refresh():
 	if phase in FREE_DAYS:
 		outdoors.ma.position=Vector2(431,1181) if calendar.day==1 else Vector2(527,920)
 	boots.position=Vector2(912 if flags.has("boots") else 869,769)
-	soil.visible=phase in FREE_DAYS or phase in ["photo","night","end"]
+	soil.visible=season.active or phase in FREE_DAYS or phase in ["photo","night","end"]
 	soil.offset=Vector2(-7,-15)
 	plant.offset=Vector2(-8,-17)
 	soil.texture=load("res://art/soil_bed_"+["rough","rough","dry","dry","wet"][flags.farm]+".png")
@@ -210,11 +214,12 @@ func schedule():
 	outdoors.zhou.visible=free and t>=480 and t<1080
 	outdoors.chen.visible=free and t>=450 and t<1050
 	for obj in village.get_node("Kitchen").get_children():
-		if obj.name.begins_with("smoke"):obj.visible=phase in ["photo","night","end"] or (phase=="walk" and t>=1020)
+		if obj.name.begins_with("smoke"):obj.visible=(season.active and season.stage in ["prep","weekend","bowls","after"] and t>=960) or phase in ["photo","night","end"] or (phase=="walk" and t>=1020)
 	for lamp in dusk.lamps:
 		var key=str(lamp.get_parent().name)
 		var on=flags.lamp if key=="PlayerHome" else t>=1050+int(lamp.get_parent().position.x/22)
 		if key=="SpringHome":on=t>=1020
+		if season.active and key!="PlayerHome":on=season.lamps(key,on)
 		lamp.texture=dusk.ON if on else dusk.OFF
 		lamp.get_node("Glow").enabled=on
 
@@ -225,12 +230,14 @@ func apply_time():
 	inside.title.position=Vector2(8,37)
 
 func can_inspect(obj):
+	if season.active:return season.inspectable(obj.get_meta("title"))
 	match obj.get_meta("title"):
 		"七年前的春见祭":return phase in ["photo","night","end"]
 		"收银台","远方来客":return phase in ["bread","walk","photo","night","end"]
 		_:return true
 
 func guide_target():
+	if season.active:return season.guide_target()
 	match phase:
 		"meet","case":return "火车站"
 		"home","night","settle":return "我的家"
@@ -251,10 +258,12 @@ func near(point,distance=34):
 	return hero.position.distance_to(point)<=distance
 
 func hotspot():
+	if season.active:return season.hot()
 	match place():
 		"PlayerHome":
 			if near(Vector2(-105,47),34):
 				if phase=="night":return "sleep"
+				if phase=="end":return "continue"
 				if phase in FREE_DAYS:return "rest"
 			if phase in FREE_DAYS and not flags.has("called") and near(Vector2(68,31),30):return "phone"
 			if is_instance_valid(stone) and near(stone.position,23):return "stone"
@@ -279,6 +288,7 @@ func hotspot():
 	return ""
 
 func _process(delta):
+	season.banner.hide()
 	objective.hide()
 	clock_label.hide()
 	marker.hide()
@@ -289,9 +299,12 @@ func _process(delta):
 		last_room=place()
 		room_changed()
 		if locked():return
-	if phase in FREE_DAYS and calendar.advance(delta):
+	if (phase in FREE_DAYS or (season.active and season.can_tick())) and calendar.advance(delta):
 		schedule()
 		apply_time()
+	if season.active:
+		season.tick(delta)
+		if locked():return
 	if not inside.room and not worry and boots.visible and near(boots.position,62) and not flags.has("boots"):
 		worry=true
 		thought=5
@@ -299,6 +312,7 @@ func _process(delta):
 	show_marker()
 	thought=maxf(0,thought-delta)
 	objective.text=GOALS[phase]+("   M 地图" if not inside.room else "")
+	if season.active:objective.text=season.objective()
 	if phase=="settle":
 		if place()=="PlayerHome":
 			objective.text="左上床边休息 · 右上旧电话 · 下方出门"
@@ -307,23 +321,26 @@ func _process(delta):
 	if phase in FREE_DAYS and calendar.minutes>=calendar.LIMIT:objective.text="夜深了，回外婆的小屋到床边休息"
 	if thought>0:objective.text="石头晒了一天，她上来会烫脚吧。"
 	if phase=="walk" and place()=="Kitchen":objective.text="靠近长桌，按 F 摆碗"
-	if dusk.night and not inside.room and near(Vector2(576,1184),44):
+	if not season.active and dusk.night and not inside.room and near(Vector2(576,1184),44):
 		objective.text="今天过得不好，可以来敲我的门。"
 	objective.reset_size()
 	objective.position=Vector2(632-objective.size.x,6)
 	objective.show()
 	focus=hotspot()
 	if focus!="":
-		var prompts={"station_sign":"站务公告","phone":"旧电话","rest":"休息 / 过夜","ma":"和妈妈说话","stone":"圆石头","meet":"打个招呼","case":"放倒箱子","table":"摆碗","photo":"看旧照片","sleep":"写日记，入睡","zhou":"看看接站牌","chen":"陪陈伯走一步","boots":"把红靴放到岸边","xu":"和医生说话","farm":FARM[mini(flags.farm,3)]}
-		tip.text="F  "+prompts.get(focus,"聊聊")
+		var prompts={"continue":"第二章　清晨","station_sign":"站务公告","phone":"旧电话","rest":"休息 / 过夜","ma":"和妈妈说话","stone":"圆石头","meet":"打个招呼","case":"放倒箱子","table":"摆碗","photo":"看旧照片","sleep":"写日记，入睡","zhou":"看看接站牌","chen":"陪陈伯走一步","boots":"把红靴放到岸边","xu":"和医生说话","farm":FARM[mini(flags.farm,3)]}
+		tip.text="F  "+(season.targets[focus].verb if season.active else prompts.get(focus,"聊聊"))
 		tip.reset_size()
 		var pos=hero.get_global_transform_with_canvas().origin
 		if focus in ["meet","case"]:pos=outdoors.xiao.get_global_transform_with_canvas().origin+Vector2(0,16)
 		tip.position=Vector2(clampf(pos.x-tip.size.x/2,6,634-tip.size.x),maxf(42,pos.y-(100 if inside.room else 75))).round()
 		tip.show()
+		if season.active:
+			tip.position.y=clampf(pos.y+7,42,325)
 		inside.hint.hide()
 
 func show_marker():
+	if season.active:return
 	var point
 	if inside.room:
 		if place()=="PlayerHome" and phase in ["night","settle"]:
@@ -342,9 +359,19 @@ func _input(event):
 	if not event is InputEventKey or not event.pressed or event.keycode==KEY_F2:return
 	if locked():
 		get_viewport().set_input_as_handled()
-		if dialog.visible and not event.echo:dialog.key(event.keycode)
+		if season.active and season.float_game.visible and not event.echo:season.float_game.key(event.keycode)
+		elif dialog.visible and not event.echo:dialog.key(event.keycode)
 		return
-	if event.echo or inside.busy or inside.panel.visible or world.guide.visible:return
+	if event.echo or inside.busy or inside.panel.visible:return
+	if season.active and event.keycode==KEY_Q and not season.choices.is_empty():
+		season.cursor=(season.cursor+1)%season.choices.size()
+		season.select_target()
+		get_viewport().set_input_as_handled()
+	if world.guide.visible:return
+	if season.active and event.keycode==KEY_J:
+		get_viewport().set_input_as_handled()
+		season.read_journal()
+		return
 	if event.keycode==KEY_N:
 		get_viewport().set_input_as_handled()
 	if event.keycode==KEY_E and not inside.room and dusk.nearest:
@@ -358,12 +385,16 @@ func _input(event):
 		if id!="":
 			get_viewport().set_input_as_handled()
 			tip.hide()
-			act(id)
+			if season.active:season.use(id)
+			else:act(id)
 
 func say(id,options=""):
 	return await dialog.play(data[id],data[options] if options!="" else [])
 
 func room_changed():
+	if season.active:
+		season.rebuild()
+		return
 	if not inside.room:return
 	var furniture=inside.room.get_node("Furniture")
 	match place():
@@ -442,6 +473,7 @@ func act(id):
 		await say(id)
 		return
 	match id:
+		"continue":await season.begin()
 		"station_sign":await say(id)
 		"meet":
 			var answer=await say("meet","guess")
@@ -537,7 +569,7 @@ func act(id):
 			fade.tween_property(curtain,"modulate:a",1.0,1.0)
 			await fade.finished
 			step("end")
-			await dialog.play(["第一章　完|回村"])
+			await dialog.play(["第一章　完|回村","床边日记|在床边再按 F，睡到明早。"])
 			curtain.hide()
 			waiting=false
 
@@ -562,7 +594,7 @@ func show_cg(texture,lines):
 	illustration.hide()
 	cg_base.hide()
 	await fade_to(0)
-	waiting=false
+	waiting=season.active
 
 func skip_to(minutes):
 	await fade_to(1)

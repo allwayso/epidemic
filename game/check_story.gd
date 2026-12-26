@@ -29,7 +29,9 @@ func finish():
 				check(s.dialog.badge.text=="林春梅 · 妈妈" and s.sounds.theme.playing)
 				await shoot("mom")
 			if s.dialog.body.text.contains("万一有人来"):await shoot("porch")
-			if s.dialog.choices==s.data.lamp_answer:press(KEY_DOWN)
+			if s.dialog.choices==s.data.lamp_answer:
+				press(KEY_DOWN)
+				if "--skip" in OS.get_cmdline_user_args():press(KEY_DOWN)
 			press()
 		else:await create_timer(0.1).timeout
 	check(false)
@@ -43,15 +45,22 @@ func visit(key):
 	if v.indoors.room:
 		v.player.position=Vector2(0,96)
 		press()
-		await create_timer(0.45).timeout
+		await transition_done()
 		check(not v.indoors.room)
 	if key=="" :return
 	v.player.position=v.get_node("Village/"+key).position+Vector2(0,18)
 	await physics_frame
 	await process_frame
 	press()
-	await create_timer(0.48).timeout
+	await transition_done()
 	check(s.place()==key)
+
+func transition_done():
+	for tick in 100:
+		await process_frame
+		if not v.indoors.busy:break
+	await process_frame
+	check(not v.indoors.busy)
 
 func reload_save():
 	var path=s.save_path
@@ -207,6 +216,9 @@ func test():
 	press()
 	await finish()
 	check(s.phase=="end")
+	await after_first()
+
+func after_first():
 	check(s.calendar.advance(10000) and s.calendar.minutes==s.calendar.LIMIT)
 	check(not s.calendar.advance(1))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(s.save_path))

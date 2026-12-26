@@ -16,6 +16,7 @@ var moving=false
 var walk_rate=1.0
 var walk_phase=0.0
 var blink_offset:float
+var close_eyes=false
 
 static func portrait(id:String,mood:String)->AtlasTexture:
 	var view=AtlasTexture.new()
@@ -60,7 +61,7 @@ func show_frame():
 	var column=0
 	if moving:
 		column=2+int(walk_phase)
-	elif direction!="up" and fmod(clock+blink_offset,3.7)<0.12:
+	elif direction!="up" and (close_eyes or fmod(clock+blink_offset,3.7)<0.12):
 		column=1
 	frame_coords=Vector2i(column,row)
 # Gestures are layered on the eight walk frames. The root stays at the feet.
