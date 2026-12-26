@@ -52,14 +52,19 @@ func check_art():
 		for direction in ["up","down","left","right"]:
 			var seen=[]
 			for i in Person.WALK_FRAMES:
-				p.travel=i*Person.STEP_PIXELS
-				p.pose(direction,70)
+				p.pose(direction,true)
+				if i:p._process(0.25)
 				assert(p.frame_coords.x==i+2 and p.flip_h==(direction=="left"))
 				var origin=p.frame_coords*Vector2i(24,32)
 				var pixels=sheet.get_region(Rect2i(origin,Vector2i(24,32)))
 				assert(pixels.get_used_rect().end.y==30)
 				assert(not pixels.get_data() in seen,"%s %s repeats pose %d" % [id,direction,i+1])
 				seen.append(pixels.get_data())
+			p._process(0.24)
+			assert(p.frame_coords.x==9)
+			p._process(0.01)
+			assert(p.frame_coords.x==2)
+			p.pose(direction)
 		p.free()
 	print("Verified all 210 silhouettes, portraits, eight distinct poses per direction and foot anchors.")
 

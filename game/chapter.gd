@@ -313,7 +313,7 @@ func act(id):
 		"case":
 			waiting=true
 			var girl=outdoors.xiao
-			girl.pose("up",68.0)
+			girl.pose("up",true)
 			var run=create_tween().set_parallel()
 			run.tween_property(girl,"position",Vector2(895,1350),1.0)
 			run.tween_property(bag,"position",Vector2(895,1369),1.0)

@@ -43,6 +43,11 @@ func run():
 	assert(not ui.playing)
 	click(247,18)
 	assert(ui.phase==0.0)
+	press(KEY_SPACE)
+	for i in 8:
+		ui._process(0.25)
+		assert(ui.phase==(i+1)%8)
+	press(KEY_SPACE)
 	await snap("grid")
 	click(421,18)
 	assert(ui.rate==0)
@@ -64,6 +69,7 @@ func run():
 	press(KEY_F2)
 	assert(paused and ui.visible)
 	ui.set_process(false)
+	ui.activate("rate2")
 	for id in ["all","cast0","cast5","cast2","cast6","cast4","cast1","cast3"]:
 		ui.activate(id)
 		for i in 8:

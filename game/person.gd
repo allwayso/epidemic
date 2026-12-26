@@ -6,14 +6,13 @@ const MOODS=["neutral","happy","thinking","surprised"]
 const FACES=preload("res://cast/faces.png")
 const WALK_SPEED=76.0
 const WALK_FRAMES=8
-const CYCLE_PIXELS=28.0
-const STEP_PIXELS=CYCLE_PIXELS/WALK_FRAMES
+const WALK_FPS=4.0
 const WALK=preload("res://cast/walk.png")
 var role:int
 var clock=0.0
 var direction="down"
-var speed=0.0
-var travel=0.0
+var moving=false
+var walk_phase=0.0
 var blink_offset:float
 
 static func portrait(id:String,mood:String)->AtlasTexture:
@@ -39,15 +38,15 @@ func _init(id:String):
 	shadow.position.y=-1
 	add_child(shadow)
 
-func pose(facing:String,pixels_per_second=0.0):
+func pose(facing:String,walking:bool=false):
 	direction=facing
-	speed=pixels_per_second
-	if speed==0.0:travel=0
+	moving=walking
+	if not moving:walk_phase=0.0
 	show_frame()
 
 func _process(delta):
 	clock+=delta
-	travel=fmod(travel+speed*delta,CYCLE_PIXELS)
+	if moving:walk_phase=fmod(walk_phase+delta*WALK_FPS,WALK_FRAMES)
 	show_frame()
 
 func show_frame():
@@ -55,8 +54,8 @@ func show_frame():
 	if direction in ["left","right"]:row=role*3+2
 	flip_h=direction=="left"
 	var column=0
-	if speed>0:
-		column=2+int(travel/STEP_PIXELS)%WALK_FRAMES
+	if moving:
+		column=2+int(walk_phase)
 	elif direction!="up" and fmod(clock+blink_offset,3.7)<0.12:
 		column=1
 	frame_coords=Vector2i(column,row)

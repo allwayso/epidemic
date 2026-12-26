@@ -1,7 +1,7 @@
 extends Control
 
 # A viewer over the running scene. Keep the same Person sprite, direction
-# and distance-to-frame logic as gameplay, but sample one shared walk cycle.
+# and playback speed as gameplay, but sample one shared walk cycle.
 const Person=preload("res://person.gd")
 const FONT=preload("res://paper.gd").FONT
 const NAMES=preload("res://dialogue.gd").NAMES
@@ -45,7 +45,7 @@ func open():
 			for dir in DIRS:
 				var actor=Person.new(id)
 				actor.process_mode=Node.PROCESS_MODE_DISABLED
-				actor.pose(dir,Person.WALK_SPEED)
+				actor.pose(dir,true)
 				actors.append(actor)
 				add_child(actor)
 	show()
@@ -76,14 +76,14 @@ func layout():
 
 func display_frame():
 	for actor in actors:
-		actor.travel=int(phase)*Person.STEP_PIXELS
+		actor.walk_phase=int(phase)
 		actor.show_frame()
 	queue_redraw()
 
 func _process(delta):
 	if not playing:return
 	var old=int(phase)
-	phase=fmod(phase+delta*Person.WALK_SPEED*RATES[rate]/Person.STEP_PIXELS,Person.WALK_FRAMES)
+	phase=fmod(phase+delta*Person.WALK_FPS*RATES[rate],Person.WALK_FRAMES)
 	if old!=int(phase):display_frame()
 
 func activate(key:String):

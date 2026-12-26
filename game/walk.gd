@@ -78,7 +78,7 @@ func _physics_process(delta):
 		facing="left" if d.x<0 else "right"
 	elif d.y:
 		facing="up" if d.y<0 else "down"
-	actor.pose(facing,player.velocity.length())
+	actor.pose(facing,not player.velocity.is_zero_approx())
 	pulse-=delta
 	if pulse<=0:
 		pulse=0.06
