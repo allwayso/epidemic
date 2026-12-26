@@ -5,7 +5,6 @@
 [ext_resource type="Texture2D" path="res://pixels/Medicines.png" id="3_w8qur"]
 [ext_resource type="Texture2D" path="res://art/shadow_large.png" id="4_5vo48"]
 [ext_resource type="Texture2D" path="res://art/bed_blue.png" id="5_6ph0r"]
-[ext_resource type="Texture2D" path="res://art/lamp_table_lit.png" id="6_ylsgi"]
 [ext_resource type="Texture2D" path="res://pixels/Screen.png" id="7_0ym2i"]
 [ext_resource type="Texture2D" path="res://art/bookshelf.png" id="8_feqoc"]
 [ext_resource type="Texture2D" path="res://art/kitchen_sink.png" id="9_wgptn"]
@@ -185,7 +184,7 @@ size = Vector2(256, 10)
 size = Vector2(25, 38)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_doorj"]
-size = Vector2(13, 11)
+size = Vector2(25, 38)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_md5f3"]
 size = Vector2(30, 6)
@@ -479,13 +478,13 @@ texture = ExtResource("4_5vo48")
 
 [node name="Shadow2" type="Sprite2D" parent="Floor" unique_id=1426258191]
 modulate = Color(1, 1, 1, 0.31)
-position = Vector2(-82, 33)
-scale = Vector2(0.7647059, 1.1)
+position = Vector2(-75, 45)
+scale = Vector2(1.4705882, 1.1)
 texture = ExtResource("4_5vo48")
 
 [node name="Shadow3" type="Sprite2D" parent="Floor" unique_id=899805872]
 modulate = Color(1, 1, 1, 0.31)
-position = Vector2(-55, 46)
+position = Vector2(-42, 46)
 scale = Vector2(1.7647059, 1.1)
 texture = ExtResource("4_5vo48")
 
@@ -564,14 +563,17 @@ texture = ExtResource("5_6ph0r")
 centered = false
 offset = Vector2(-13, -44)
 
-[node name="lamp_table_lit" type="Sprite2D" parent="Furniture" unique_id=1578147083]
-position = Vector2(-83, 34)
-texture = ExtResource("6_ylsgi")
+[node name="bed_blue2" type="Sprite2D" parent="Furniture" unique_id=202380649]
+position = Vector2(-76, 46)
+texture = ExtResource("5_6ph0r")
 centered = false
-offset = Vector2(-7, -26)
+offset = Vector2(-13, -44)
+metadata/title = "陪护床"
+metadata/description = "两张床，一样厚的褥子，一样软的枕头。
+床头贴着：陪你来的人也要睡个好觉。"
 
 [node name="Screen" type="Sprite2D" parent="Furniture" unique_id=663467346]
-position = Vector2(-56, 47)
+position = Vector2(-43, 47)
 texture = ExtResource("7_0ym2i")
 centered = false
 offset = Vector2(-17, -38)
@@ -680,11 +682,11 @@ position = Vector2(-106, 27)
 shape = SubResource("RectangleShape2D_6t2sg")
 
 [node name="Block6" type="CollisionShape2D" parent="Collision" unique_id=645702768]
-position = Vector2(-83, 28.5)
+position = Vector2(-76, 27)
 shape = SubResource("RectangleShape2D_doorj")
 
 [node name="Block7" type="CollisionShape2D" parent="Collision" unique_id=1031647192]
-position = Vector2(-56, 44)
+position = Vector2(-43, 44)
 shape = SubResource("RectangleShape2D_md5f3")
 
 [node name="Block8" type="CollisionShape2D" parent="Collision" unique_id=1968154971]

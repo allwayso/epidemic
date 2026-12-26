@@ -222,7 +222,8 @@ func kitchen():
 	item("kitchen_counter",-123,19,35)
 	item("kitchen_sink",-90,19,27)
 	item("dresser",-55,14,31)
-	item("kitchen_counter",73,21,35)
+	var spare=point(item("kitchen_counter",73,21,35),"给路人的饭","盖着一菜一饭。木牌上写着：\n「不必敲门，碗放水池里就好。」")
+	top(spare,"Bowls",0,-15)
 	item("stove",104,20,24)
 	item("barrel",130,21,18)
 	item("crate_cabbages",126,55,19)
@@ -245,8 +246,8 @@ func clinic():
 	window(78)
 	sprite(floor_layer,"Medicines",11,-3)
 	item("bed_blue",-106,46,25,38)
-	item("lamp_table_lit",-83,34,13)
-	item("Screen",-56,47,30,6)
+	point(item("bed_blue",-76,46,25,38),"陪护床","两张床，一样厚的褥子，一样软的枕头。\n床头贴着：陪你来的人也要睡个好觉。")
+	item("Screen",-43,47,30,6)
 	item("bookshelf",109,14,28)
 	item("kitchen_sink",59,20,26)
 	item("chest_of_drawers",11,23,23)
@@ -313,7 +314,7 @@ func school():
 	sprite(floor_layer,"Chalkboard",0,-2)
 	item("bookshelf",-124,15,28)
 	item("bookshelf",124,15,28)
-	point(item("SchoolDesk",0,20,40),"讲台","黑板擦下面压着一小截粉笔。\n黑板上还有两个歪歪扭扭的小房子。")
+	point(item("SchoolDesk",0,20,40),"讲台","放学前的最后一道题还留在黑板上。\n「今天，有谁因为你而过得好了一点？」")
 	for x in [-96,-35,35,96]:
 		for y in [53,87]:
 			if x==96 and y==87:continue
@@ -333,7 +334,7 @@ func station():
 	item("clock",5,17,12)
 	item("plant",-124,25,18)
 	item("plant",125,25,18)
-	var t=point(item("kitchen_counter",-26,29,36,15),"时刻表","早上八点，下午五点。\n四年过去了，还是这两班车。")
+	var t=point(item("kitchen_counter",-26,29,36,15),"时刻表","早上八点，下午五点。末班车会折返一次。\n「没赶上车的旅客，请在灯下等我们。」")
 	top(t,"Tickets",0,-17)
 	item("kitchen_counter",-62,29,36,15)
 	for x in [-93,-56,56,93]:

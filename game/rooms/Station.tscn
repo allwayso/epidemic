@@ -612,8 +612,8 @@ texture = ExtResource("7_5fwox")
 centered = false
 offset = Vector2(-18, -30)
 metadata/title = "时刻表"
-metadata/description = "早上八点，下午五点。
-四年过去了，还是这两班车。"
+metadata/description = "早上八点，下午五点。末班车会折返一次。
+「没赶上车的旅客，请在灯下等我们。」"
 
 [node name="Tickets" type="Sprite2D" parent="Furniture/kitchen_counter" unique_id=93812533]
 position = Vector2(0, -17)

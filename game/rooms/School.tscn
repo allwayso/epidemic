@@ -619,8 +619,8 @@ texture = ExtResource("6_54ows")
 centered = false
 offset = Vector2(-21, -23)
 metadata/title = "讲台"
-metadata/description = "黑板擦下面压着一小截粉笔。
-黑板上还有两个歪歪扭扭的小房子。"
+metadata/description = "放学前的最后一道题还留在黑板上。
+「今天，有谁因为你而过得好了一点？」"
 
 [node name="SchoolDesk2" type="Sprite2D" parent="Furniture" unique_id=288731545]
 position = Vector2(-96, 53)

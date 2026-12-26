@@ -24,8 +24,20 @@ func tomorrow():
 	day+=1
 	minutes=MORNING
 
+# The return train arrives on Monday, April 6. Use a fixed UTC epoch;
+# local time zones and the computer clock never alter story dates.
+const EPOCH=1238976000
+const WEEK=["日","一","二","三","四","五","六"]
+
+func date_text(number:int):
+	var date=Time.get_date_dict_from_unix_time(EPOCH+(number-1)*86400)
+	return "%02d月%02d日 周%s"%[date.month,date.day,WEEK[date.weekday]]
+
+func saturday_from(number:int)->int:
+	return number+posmod(6-number,7)
+
 func caption():
-	return "春  第 %d 天   %02d:%02d" % [day,int(minutes)/60,int(minutes)%60]
+	return "%s  %02d:%02d  第%d天" % [date_text(day),int(minutes)/60,int(minutes)%60,day]
 
 func tint(palette):
 	for i in range(1,HOURS.size()):

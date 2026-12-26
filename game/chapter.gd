@@ -266,6 +266,7 @@ func hotspot():
 			if phase=="walk" and abs(hero.position.x+10)<78 and hero.position.y<91 and hero.position.y>25:return "table"
 			if phase=="photo" and near(Vector2(0,-6),38):return "photo"
 		"":
+			if near(Vector2(789,1424),30):return "station_sign"
 			if phase=="meet" and near(outdoors.xiao.position,42):return "meet"
 			if phase=="case" and near(bag.position,40):return "case"
 			if phase in FREE_DAYS and flags.farm<4 and near(FIELD):return "farm"
@@ -313,7 +314,7 @@ func _process(delta):
 	objective.show()
 	focus=hotspot()
 	if focus!="":
-		var prompts={"phone":"旧电话","rest":"休息 / 过夜","ma":"和妈妈说话","stone":"圆石头","meet":"打个招呼","case":"放倒箱子","table":"摆碗","photo":"看旧照片","sleep":"写日记，入睡","zhou":"看看接站牌","chen":"陪陈伯走一步","boots":"把红靴放到岸边","xu":"和医生说话","farm":FARM[mini(flags.farm,3)]}
+		var prompts={"station_sign":"站务公告","phone":"旧电话","rest":"休息 / 过夜","ma":"和妈妈说话","stone":"圆石头","meet":"打个招呼","case":"放倒箱子","table":"摆碗","photo":"看旧照片","sleep":"写日记，入睡","zhou":"看看接站牌","chen":"陪陈伯走一步","boots":"把红靴放到岸边","xu":"和医生说话","farm":FARM[mini(flags.farm,3)]}
 		tip.text="F  "+prompts.get(focus,"聊聊")
 		tip.reset_size()
 		var pos=hero.get_global_transform_with_canvas().origin
@@ -441,6 +442,7 @@ func act(id):
 		await say(id)
 		return
 	match id:
+		"station_sign":await say(id)
 		"meet":
 			var answer=await say("meet","guess")
 			await dialog.play(data["right" if answer==0 else "wrong"]+data.case)
@@ -448,6 +450,7 @@ func act(id):
 		"case":
 			waiting=true
 			var girl=outdoors.xiao
+			await girl.emote("nod").finished
 			girl.pose("up",true)
 			var run=create_tween().set_parallel()
 			run.tween_property(girl,"position",Vector2(895,1350),1.0)
@@ -455,6 +458,7 @@ func act(id):
 			await run.finished
 			girl.pose("down")
 			sounds.reunion()
+			girl.emote("hop")
 			await show_cg(preload("res://cg/reunion.png"),data.welcome)
 			await say("road")
 			calendar.minutes=495
@@ -481,6 +485,12 @@ func act(id):
 			save()
 			if flags.farm==4:await say("water" if calendar.day==1 and outdoors.ma.visible else "water_late")
 		"boots","zhou","chen","xu":
+			if id=="boots":
+				waiting=true
+				await world.actor.emote("nod").finished
+				await create_tween().tween_property(boots,"position",Vector2(912,769),0.45).finished
+				outdoors.xiao.emote("wave")
+				waiting=false
 			flags[id]=true
 			refresh()
 			if id=="zhou" and boots.visible:await say("zhou_bridge")
@@ -574,6 +584,7 @@ func rest():
 	if calendar.minutes<1200:await skip_to(1200)
 	var first=phase=="settle"
 	if first:
+		await first_lamp()
 		var diary=data.first_diary.duplicate()
 		if flags.has("called"):diary+=data.call_diary
 		if flags.farm==4:diary+=data.field_diary
@@ -584,6 +595,9 @@ func rest():
 	world.facing="down"
 	refresh()
 	await fade_to(0,0.45)
+	if calendar.day==5:
+		await say("wire")
+		flags.clipping=true
 	if first:
 		var history=data.morning_again if flags.has("early_bakery") else data.morning_he
 		await dialog.play(data.morning_start+history+data.morning)
@@ -614,3 +628,51 @@ func farm_action():
 	await move.finished
 	tool.queue_free()
 	waiting=false
+func first_lamp():
+	await fade_to(1)
+	inside.title.hide()
+	var view=Camera2D.new()
+	view.position=Vector2(535,911)
+	view.zoom=Vector2(1.65,1.65)
+	world.add_child(view)
+	view.make_current()
+	var mother=outdoors.ma
+	var chen=outdoors.chen
+	mother.position=Vector2(550,911)
+	mother.pose("right")
+	mother.show()
+	chen.position=Vector2(579,919)
+	chen.pose("left")
+	chen.show()
+	dusk.tint.color=calendar.tint(calendar.SKY)
+	await fade_to(0)
+	await say("lamp_start")
+	mother.pose("up",true)
+	await create_tween().tween_property(mother,"position",Vector2(551,899),0.38).finished
+	mother.pose("up")
+	mother.emote("nod")
+	await say("lamp_end")
+	var choice=await dialog.play(["我|隔着窗户，我看见妈妈又搬出了那把小凳子。"],data.lamp_answer if not flags.lamp else ["我这儿也亮着","陪她坐一会儿","让她静一静"])
+	flags.first_light=choice
+	if choice==0:
+		if flags.lamp:await dialog.play(data.lamp_mine.slice(1))
+		else:await say("lamp_mine")
+		flags.lamp=true
+	elif choice==1:
+		var me=actor(village,"me",Vector2(520,955))
+		me.pose("up",true)
+		await create_tween().tween_property(me,"position",Vector2(520,911),0.67).finished
+		me.pose("right")
+		mother.pose("left")
+		await say("lamp_together")
+		me.queue_free()
+	else:await say("lamp_quiet")
+	await fade_to(1)
+	inside.room_camera.make_current()
+	view.queue_free()
+	inside.title.show()
+	chen.position=Vector2(306,461)
+	chen.pose("down")
+	mother.pose("down")
+	refresh()
+	await fade_to(0)

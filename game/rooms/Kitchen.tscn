@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://art/kitchen_counter.png" id="6_aip22"]
 [ext_resource type="Texture2D" path="res://art/kitchen_sink.png" id="7_fx623"]
 [ext_resource type="Texture2D" path="res://art/dresser.png" id="8_vf31y"]
+[ext_resource type="Texture2D" path="res://pixels/Bowls.png" id="17_6b1kr"]
 [ext_resource type="Texture2D" path="res://art/stove.png" id="9_yy7wb"]
 [ext_resource type="Texture2D" path="res://art/barrel.png" id="10_bh8ag"]
 [ext_resource type="Texture2D" path="res://art/crate_cabbages.png" id="11_dk7jb"]
@@ -16,7 +17,6 @@
 [ext_resource type="Texture2D" path="res://art/item_bread.png" id="14_p3d20"]
 [ext_resource type="Texture2D" path="res://art/chair.png" id="15_e2u07"]
 [ext_resource type="Texture2D" path="res://art/chair_back.png" id="16_6niix"]
-[ext_resource type="Texture2D" path="res://pixels/Bowls.png" id="17_6b1kr"]
 [ext_resource type="Texture2D" path="res://art/plant.png" id="18_0dapa"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_egx0f"]
@@ -860,6 +860,15 @@ position = Vector2(73, 21)
 texture = ExtResource("6_aip22")
 centered = false
 offset = Vector2(-18, -30)
+metadata/title = "给路人的饭"
+metadata/description = "盖着一菜一饭。木牌上写着：
+「不必敲门，碗放水池里就好。」"
+
+[node name="Bowls" type="Sprite2D" parent="Furniture/kitchen_counter2" unique_id=1137784493]
+position = Vector2(0, -15)
+texture = ExtResource("17_6b1kr")
+centered = false
+offset = Vector2(-16, -12)
 
 [node name="stove" type="Sprite2D" parent="Furniture" unique_id=578678926]
 position = Vector2(104, 20)

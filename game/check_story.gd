@@ -28,6 +28,8 @@ func finish():
 			if s.dialog.cinematic and s.dialog.lines.size()==4 and s.phase=="case":
 				check(s.dialog.badge.text=="林春梅 · 妈妈" and s.sounds.theme.playing)
 				await shoot("mom")
+			if s.dialog.body.text.contains("万一有人来"):await shoot("porch")
+			if s.dialog.choices==s.data.lamp_answer:press(KEY_DOWN)
 			press()
 		else:await create_timer(0.1).timeout
 	check(false)
@@ -162,10 +164,14 @@ func test():
 	await visit("Kitchen")
 	v.player.position=Vector2(10,83)
 	press()
+	press()
+	press()
 	if not skip:
 		press(KEY_DOWN)
 		press()
 		check(s.phase=="walk" and not s.locked())
+		press()
+		press()
 		press()
 	press()
 	await create_timer(1.8).timeout
