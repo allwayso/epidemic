@@ -20,10 +20,14 @@ func _draw():
 	draw_string(font,Vector2(550,49),"北 ↑",-1,-1,12,PAPER)
 	draw_circle(Vector2(538,314),5,Color("ff7851"))
 	draw_string(font,Vector2(550,319),"你在这里",-1,-1,12,PAPER)
+	var story=get_parent().get_parent().story
+	var destination=story.guide_target() if story else ""
+	if story:
+		draw_string(font,Vector2(14,126),"去  "+destination if destination else "自由散步",-1,-1,12,Color("ffd67b"))
 	for p in PLACES:
 		var pos=Vector2(320,180)+(Vector2(p[1],p[2])*16-Vector2(896,800))*0.22
 		var w=font.get_string_size(p[0],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
-		draw_rect(Rect2(pos.x-w/2-4,pos.y-10,w+8,20),Color("213525eb"))
+		draw_rect(Rect2(pos.x-w/2-4,pos.y-10,w+8,20),Color("994123") if p[0]==destination else Color("213525eb"))
 		draw_string(font,pos+Vector2(-w/2,5),p[0],HORIZONTAL_ALIGNMENT_LEFT,-1,12,PAPER)
 	var point=Vector2(320,180)+(avatar.position-Vector2(896,800))*0.22
 	draw_circle(point,6,Color.WHITE)

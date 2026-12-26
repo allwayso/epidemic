@@ -20,9 +20,15 @@ func shoot(id):
 	root.get_texture().get_image().save_png("user://day_"+id+".png")
 
 func finish():
-	for i in 40:
+	for i in 100:
 		if not s.locked():return
-		if s.dialog.visible:press()
+		if s.dialog.visible:
+			if s.dialog.cinematic and s.dialog.lines.size()==5:
+				await shoot("reunion" if s.phase=="case" else "festival")
+			if s.dialog.cinematic and s.dialog.lines.size()==4 and s.phase=="case":
+				check(s.dialog.badge.text=="林春梅 · 妈妈" and s.sounds.theme.playing)
+				await shoot("mom")
+			press()
 		else:await create_timer(0.1).timeout
 	check(false)
 
@@ -77,21 +83,68 @@ func test():
 	check(s.phase=="case")
 	press()
 	await finish()
-	check(s.phase=="home")
+	check(s.phase=="home" and s.flags.known.has("ma") and s.flags.known.has("xiao"))
+	v.toggle_guide()
+	await shoot("guide")
+	v.toggle_guide()
 	await visit("PlayerHome")
 	await shoot("home")
 	await finish()
-	check(s.phase=="bread")
-	await visit("")
-	v.player.position=s.FIELD+Vector2(0,14)
-	for i in 4:press()
+	check(s.phase=="settle" and s.calendar.day==1)
+	var skip="--skip" in OS.get_cmdline_user_args()
+	await shoot("settle")
+	if not skip:
+		v.player.position=Vector2(68,46)
+		press()
+		await finish()
+		check(s.flags.called)
+		await visit("Bakery")
+		check(s.dialog.badge.text=="阿禾 · 一起长大的朋友")
+		await shoot("friend")
+		await finish()
+		check(s.flags.early_bakery and s.phase=="settle")
+		await visit("")
+		var before=s.calendar.minutes
+		v.toggle_guide()
+		await create_timer(0.12).timeout
+		check(s.calendar.minutes==before)
+		v.toggle_guide()
+		await create_timer(0.12).timeout
+		check(s.calendar.minutes>before)
+		v.player.position=s.FIELD+Vector2(0,14)
+		for i in 4:
+			press()
+			await finish()
+		check(s.flags.farm==4)
+		await shoot("field")
+		await visit("PlayerHome")
+		v.player.position=Vector2(-82,54)
+		press()
+		press(KEY_DOWN)
+		await finish()
+		check(s.calendar.minutes>=1050 and s.calendar.day==1)
+		await shoot("evening_room")
+		await visit("")
+		await shoot("sunset")
+		await visit("PlayerHome")
+	v.player.position=Vector2(-82,54)
+	press()
 	await finish()
-	check(s.flags.farm==4)
+	check(s.phase=="bread" and s.calendar.day==2 and s.calendar.minutes<460)
+	await shoot("morning")
+	if not skip:
+		press()
+		await finish()
+		check(s.calendar.day==3 and s.phase=="bread")
+		check(s.plant.frame==2)
 	await visit("Bakery")
+	check(s.dialog.body.text==("先别进！" if skip else "先闭眼。"))
+	await shoot("baker")
 	await finish()
 	check(s.phase=="walk")
-	var skip="--skip" in OS.get_cmdline_user_args()
 	if not skip:
+		s.calendar.advance(120)
+		s.refresh()
 		await visit("Clinic")
 		v.player.position=Vector2(-23,43)
 		press()
@@ -103,23 +156,40 @@ func test():
 			await finish()
 		for key in ["zhou","chen","xu","boots"]:check(s.flags.has(key))
 	await reload_save()
-	check(s.phase=="walk" and s.flags.farm==4 and s.flags.has("boots")!=skip)
+	check(s.phase=="walk" and s.flags.farm==(0 if skip else 4) and s.flags.has("boots")!=skip)
+	check(s.calendar.day==(2 if skip else 3))
+	await shoot("daylight")
 	await visit("Kitchen")
 	v.player.position=Vector2(10,83)
 	press()
+	if not skip:
+		press(KEY_DOWN)
+		press()
+		check(s.phase=="walk" and not s.locked())
+		press()
 	press()
+	await create_timer(1.8).timeout
+	await shoot("arrivals")
+	for i in 50:
+		if s.dialog.visible:break
+		await create_timer(0.1).timeout
 	await shoot("dinner")
 	await finish()
-	check(s.phase=="photo")
+	check(s.phase=="photo" and s.flags.known.size()==6)
 	v.player.position=Vector2(0,14)
 	press()
 	await shoot("photo")
 	if skip:
-		for i in s.data.photo.size()-1:press()
+		for i in 80:
+			if s.dialog.visible:
+				if s.dialog.choices==s.data.jobs and s.dialog.lines.is_empty():break
+				press()
+			else:await create_timer(0.1).timeout
 		press(KEY_DOWN)
 	await finish()
 	check(s.phase=="night" and s.flags.job==int(skip))
 	await visit("")
+	await shoot("night")
 	v.player.position=Vector2(576,1202)
 	await physics_frame
 	await physics_frame
@@ -131,6 +201,8 @@ func test():
 	press()
 	await finish()
 	check(s.phase=="end")
+	check(s.calendar.advance(10000) and s.calendar.minutes==s.calendar.LIMIT)
+	check(not s.calendar.advance(1))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(s.save_path))
 	print("PASS ",s.flags)
 	quit()

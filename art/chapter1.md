@@ -1,0 +1,22 @@
+# 《回村》插画与音乐
+
+[第一章试玩](../docs/12-第一章试玩.md) · [对白数据](../game/story/day1.json)
+
+两幕均用内置 imagegen 生成，原尺寸 PNG 直接放在游戏目录。Godot 在 640 × 360 的画面下方叠加中文对话框，按 F 翻页。下面记录最终使用的提示词。
+
+## 月台重逢
+
+[接站插画](../game/cg/reunion.png)使用[角色头像图集](../game/cast/faces.png)作人物参考。玩家放倒行李箱，小满喊出春梅阿姨，镜头切到妈妈手里还冒着热气的碗。
+
+Create one full-bleed 16:9 landscape story illustration for nostalgic countryside RPG set in springtime China, a tender homecoming moment. The reference portrait atlas provides ONLY the three character designs. Do NOT create a sprite sheet or panels. A single cinematic medium shot, waist-up group. Use ONLY the following three people: the 49 year old Chinese mother from ROW 3 of reference with short softly curled deep brown hair and distinct SILVER WHITE streak at her temple, tiny smile lines, cream blouse, fresh leaf green apron. Her returning 22 year old grown child from ROW 5 with short tousled black hair and one curl sticking up, teal green hooded jacket over an ivory hoodie with a diagonal brown bag strap. The little neighbor girl from ROW 1, age eight, wearing a sunflower yellow raincoat, hood down, dark brown short bangs and two uneven braided pigtails with little red bows. Faces match this exact cast.
+On the left, the young adult seen from behind in three-quarter profile, leaning toward their mother; on the right the mother is the emotional center of the frame, looking with a gentle, slightly tearful, very happy smile at her child, holding a blue-and-white china bowl of steaming noodles carefully covered with a small inverted white enamel plate in both hands at chest height. A sliver of steam escapes. In between them the small girl beams proudly up at the mother, gripping the handle of a caramel vintage suitcase. All THREE faces, the mother's hands and bowl should fit in the upper 70 percent of frame, bottom 26 percent reserved for later overlaying dialogue in game. No foreground obstructions. Bright, warm morning sun, subtle rim lighting, quiet platform at a tiny rural train stop with pale blue tile roof, cherry trees with pale pink and white blossoms, green hills and blue sky, a few falling petals in the backlight. Original beautifully detailed hand-pixelled nostalgic 1990s Japanese anime RPG cutscene, crisp colored pixel outlines and highlights, gorgeous expressive humane faces, rich warm cel shading, luminous spring palette, detailed pixel scenery. Not 3D. No text, no logos, no letters, no UI, no borders. Landscape widescreen.
+
+## 七年前的春见祭
+
+[旧照片插画](../game/cg/festival.png)由文字生成。先在七人餐桌前听小满抱怨桌子太小，再走到北墙，看到长桌一直延伸到树后。
+
+One full-screen horizontal 16:9 illustrated memory scene for an original nostalgic anime pixel RPG set in a rural Chinese spring village. It is the contents of an old photograph from seven years ago, filling the screen. No outside frame, no hands holding a picture. Distant wide view, from a slightly elevated angle. A spring festival in the village square under a single huge, ancient camphor tree with thick trunk on the right and sunlit airy green leafy boughs spreading overhead. A fantastically long continuous banquet table made of MANY rectangular wooden tables joined end to end stretches diagonally from the middle left foreground to the far center-right distance, vanishing around trees. Dozens of small Chinese villagers of all ages of the past generation in everyday clothing sit along BOTH sides of the table eating a home cooked meal and PASSING PLATES to each other. The distant people are tiny. White bowls, sharing plates of dumplings, vegetables, huge trays of buns, oranges, red strawberries. Two tiny children running along the bench. Strings of colorful little triangular pennants slung from the tree to tiled village houses. Pink blossoms, blue-green hills, sunlight glinting through clouds and over fields. A warm, wistful idea of a past community lost. Detailed refined pixel art like a lovingly hand-made vintage 1990s anime adventure game CG still with crisp, tiny pixels and jewel colors slightly faded by time. Soft golden rays, delicate painterly pixel clusters. Make the long table legible in the TOP 70 percent of the scene, because the bottom quarter will be under game dialogue. Daytime. Rich, natural, beautiful. No close-up faces. No typography, text, border, extra panels, watermarks or UI.
+
+## 声音
+
+[接站配乐](../game/audio/return.ogg)由 Sound 为本作生成。吉他起句，木管回应，剪去尾部留白后以 Ogg Vorbis 随游戏播放一次。车轮声在[章节脚本](../game/chapter.gd)中合成，室外鸟声与夜虫在[声音脚本](../game/village_audio.gd)中合成。

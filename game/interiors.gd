@@ -4,6 +4,9 @@ const HOMES=["PlayerHome","SpringHome","Bakery","Kitchen","Clinic","Carpenter","
 const ANCHOR=Vector2(-2048,-2048)
 var scene:Node2D
 var room:Node2D
+var sun
+var panes=[]
+var lights=[]
 var room_camera=Camera2D.new()
 var overlay=CanvasLayer.new()
 var shade=ColorRect.new()
@@ -58,7 +61,7 @@ func update_focus():
 			var d=scene.player.global_position-n.global_position
 			if abs(d.x)<=19 and d.y>=0 and d.y<=30:
 				door=n
-				var has_lamp=key!="School"
+				var has_lamp=key=="PlayerHome" if scene.story else key!="School"
 				show_tip("F  进屋    E  晚安灯" if has_lamp else "F  进屋",n.get_global_transform_with_canvas().origin+Vector2(0,-95))
 				break
 		return
@@ -136,14 +139,17 @@ func enter(home):
 	room_camera.enabled=true
 	room_camera.make_current()
 	var light=preload("res://daylight.gd").new()
+	sun=light
 	light.night=evening.night
 	light.dusty=home.name=="School"
 	room.get_node("Floor").add_child(light)
 	for n in room.find_children("*","Sprite2D",true,false):
-		if n.has_meta("description"):inspectables.append(n)
+		if n.has_meta("description"):
+			if not scene.story or scene.story.can_inspect(n):inspectables.append(n)
 		if n.has_meta("fps"):motion.append(n)
 		if n.has_meta("window"):
 			light.windows.append(n.position.x)
+			panes.append(n)
 			if evening.night:n.modulate=Color("7e80af")
 		if n.name.begins_with("lamp_table_lit") or n.name.begins_with("stove") or n.name.begins_with("fireplace") or n.name.begins_with("Oven"):
 			var glow=PointLight2D.new()
@@ -151,10 +157,15 @@ func enter(home):
 			glow.position.y=-15
 			glow.energy=0.50
 			n.add_child(glow)
+			lights.append(glow)
+	if scene.story:scene.story.apply_time()
 
 func leave():
 	title.hide()
 	motion.clear()
+	panes.clear()
+	lights.clear()
+	sun=null
 	inspectables.clear()
 	target=null
 	scene.player.reparent(scene.get_node("Village"),false)
@@ -165,8 +176,9 @@ func leave():
 	room_camera.enabled=false
 	scene.camera.enabled=true
 	scene.camera.make_current()
-	scene.get_node("Evening").set_evening(scene.get_node("Evening").night,0)
 	remove_child(room)
 	room.queue_free()
 	room=null
+	if scene.story:scene.story.apply_time()
+	else:scene.get_node("Evening").set_evening(scene.get_node("Evening").night,0)
 	leaving=false

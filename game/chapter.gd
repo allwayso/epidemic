@@ -4,8 +4,9 @@ const Paper=preload("res://paper.gd")
 var save_path="user://first_spring.json"
 const GOALS={
 	"meet":"月台  ·  和辫子女孩说话","case":"帮小满放倒行李箱",
-	"home":"沿路往北，再向西回蓝顶小屋","bread":"去东北面的面包店还盘子",
-	"walk":"随处逛逛，或去公共厨房摆碗","photo":"查看厨房北墙上的旧照片",
+	"home":"向北到路口，左拐回蓝顶小屋",
+	"settle":"试种小萝卜，或到床边写日记","bread":"有空去广场东边的面包店还盘子",
+	"walk":"想聚餐时，去公共厨房摆碗","photo":"查看厨房北墙上的旧照片",
 	"night":"回蓝顶小屋，在床边写日记","end":"第一章完  ·  自由散步"
 }
 const FIELD=Vector2(392,1168)
@@ -16,6 +17,7 @@ var data=JSON.parse_string(FileAccess.get_file_as_string("res://story/day1.json"
 @onready var dusk=world.get_node("Evening")
 @onready var village=world.get_node("Village")
 @onready var hero=world.player
+var sounds=preload("res://village_audio.gd").new()
 var dialog=preload("res://dialogue.gd").new()
 var objective=Label.new()
 var tip=Label.new()
@@ -32,22 +34,48 @@ var last_room=""
 var focus=""
 var testing=false
 var guests=[]
-var walk_time=0.0
+var calendar=preload("res://village_time.gd").new()
+var clock_label=Label.new()
+var illustration=TextureRect.new()
+var cg_base=ColorRect.new()
+var marker=Label.new()
+var stone:Sprite2D
+const FREE_DAYS=["settle","bread","walk"]
 var thought=0.0
 var worry=false
 
 func _ready():
 	layer=20
+	add_child(sounds)
+	add_child(clock_label)
+	Paper.style(clock_label)
+	clock_label.position=Vector2(7,6)
+	clock_label.hide()
+	add_child(marker)
+	Paper.style(marker,"wood")
+	marker.text=" ▼ "
+	marker.hide()
 	add_child(objective)
 	Paper.style(objective)
 	add_child(tip)
 	tip.hide()
 	objective.hide()
 	Paper.style(tip,"wood")
+	illustration.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	illustration.size=Vector2(640,360)
+	illustration.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(illustration)
+	illustration.hide()
+	add_child(cg_base)
+	cg_base.position.y=244
+	cg_base.size=Vector2(640,116)
+	cg_base.color=Color("21192a")
+	cg_base.hide()
 	add_child(curtain)
 	curtain.color=Color("151421")
 	curtain.size=Vector2(640,360)
 	add_child(dialog)
+	dialog.introductions=data.introductions
 	outdoors.xiao=actor(village,"xiao",Vector2(908,1400))
 	outdoors.ma=actor(village,"ma",Vector2(916,1344))
 	outdoors.zhou=actor(village,"zhou",Vector2(1298,1206))
@@ -69,8 +97,8 @@ func _ready():
 	plant.hframes=5
 	for obj in village.get_children():
 		if obj is Sprite2D and obj.position.distance_to(FIELD)<2:obj.hide()
-	for obj in village.get_node("Kitchen").get_children():
-		if obj.name.begins_with("smoke"):obj.hide()
+	flags.known={}
+	dialog.known=flags.known
 	begin()
 
 func prop(parent,path,pos):
@@ -100,18 +128,24 @@ func begin():
 				flags.merge(old,true)
 				flags.farm=int(flags.farm)
 				phase=old.phase
+				dialog.known=flags.known
+				if not old.has("day"):
+					flags.day=1 if phase in ["meet","case","home"] else 2
+					flags.minutes=1200 if phase in ["night","end"] else 1100 if phase=="photo" else 480
+					if flags.farm==4:flags.sown=1
+				calendar.restore(flags)
 				hero.position=Vector2(old.x,old.y)
 
 				curtain.hide()
-				dusk.set_evening(phase in ["photo","night","end"],0)
 				refresh()
 				return
 	refresh()
 	waiting=true
 	if not testing:
 		rail_sound()
-		await get_tree().create_timer(1.15).timeout
+		await get_tree().create_timer(1.15,false).timeout
 	await say("arrival")
+	dusk.timer=7.5
 	var fade=create_tween()
 	fade.tween_property(curtain,"modulate:a",0.0,0.5)
 	await fade.finished
@@ -141,7 +175,7 @@ func rail_sound():
 
 func save():
 	var pos=inside.return_position if inside.room else hero.position
-	flags.merge({"phase":phase,"x":pos.x,"y":pos.y},true)
+	flags.merge({"phase":phase,"x":pos.x,"y":pos.y,"day":calendar.day,"minutes":calendar.minutes},true)
 	var file=FileAccess.open(save_path,FileAccess.WRITE)
 	if file:file.store_string(JSON.stringify(flags))
 
@@ -153,26 +187,56 @@ func step(next):
 func refresh():
 	var early=phase in ["meet","case"]
 	bag.visible=early
-	outdoors.ma.visible=early
-	outdoors.xiao.visible=early or phase=="walk"
-	if phase in ["photo","night","end"]:smoke()
-	if phase=="walk":outdoors.xiao.position=Vector2(924,766)
-	boots.visible=phase=="walk"
+	if phase in FREE_DAYS:
+		outdoors.ma.position=Vector2(431,1181) if calendar.day==1 else Vector2(527,920)
 	boots.position=Vector2(912 if flags.has("boots") else 869,769)
-	outdoors.zhou.visible=phase=="walk"
-	outdoors.chen.visible=phase=="walk"
-	soil.visible=phase in ["bread","walk","photo","night","end"]
+	soil.visible=phase in FREE_DAYS or phase in ["photo","night","end"]
 	soil.offset=Vector2(-7,-15)
 	plant.offset=Vector2(-8,-17)
-	soil.texture=load("res://art/soil_bed_"+["rough","rough","dry","dry","wet"][int(flags.farm)]+".png")
-	plant.visible=flags.farm==0 or flags.farm>=3
-	plant.visible=plant.visible and soil.visible
-	plant.frame=3 if flags.farm==0 else 0
+	soil.texture=load("res://art/soil_bed_"+["rough","rough","dry","dry","wet"][flags.farm]+".png")
+	plant.visible=soil.visible and (flags.farm==0 or flags.farm>=3)
+	plant.frame=3 if flags.farm==0 else clampi(calendar.day-int(flags.get("sown",calendar.day)),0,4)
+	schedule()
+	apply_time()
+
+func schedule():
+	var early=phase in ["meet","case"]
+	var free=phase in FREE_DAYS
+	var t=calendar.minutes
+	outdoors.ma.visible=early or (free and t<1070)
+	outdoors.xiao.visible=early or (free and t<1080)
+	if free:outdoors.xiao.position=Vector2(924,766) if t>=540 else Vector2(1274,1210)
+	boots.visible=free and t>=540 and t<1080
+	outdoors.zhou.visible=free and t>=480 and t<1080
+	outdoors.chen.visible=free and t>=450 and t<1050
+	for obj in village.get_node("Kitchen").get_children():
+		if obj.name.begins_with("smoke"):obj.visible=phase in ["photo","night","end"] or (phase=="walk" and t>=1020)
 	for lamp in dusk.lamps:
 		var key=str(lamp.get_parent().name)
-		var on=flags.lamp if key=="PlayerHome" else phase in ["night","end"] or key=="SpringHome"
+		var on=flags.lamp if key=="PlayerHome" else t>=1050+int(lamp.get_parent().position.x/22)
+		if key=="SpringHome":on=t>=1020
 		lamp.texture=dusk.ON if on else dusk.OFF
 		lamp.get_node("Glow").enabled=on
+
+func apply_time():
+	calendar.apply_to(dusk,inside)
+	clock_label.text=calendar.caption()
+	clock_label.reset_size()
+	inside.title.position=Vector2(8,37)
+
+func can_inspect(obj):
+	match obj.get_meta("title"):
+		"七年前的春见祭":return phase in ["photo","night","end"]
+		"收银台","远方来客":return phase in ["bread","walk","photo","night","end"]
+		_:return true
+
+func guide_target():
+	match phase:
+		"meet","case":return "火车站"
+		"home","night","settle":return "我的家"
+		"bread":return "面包店"
+		"walk","photo":return "公共厨房"
+	return ""
 
 func locked():
 	return waiting or dialog.visible
@@ -189,24 +253,34 @@ func near(point,distance=34):
 func hotspot():
 	match place():
 		"PlayerHome":
-			if phase=="night" and near(Vector2(-105,47),37):return "sleep"
+			if near(Vector2(-105,47),34):
+				if phase=="night":return "sleep"
+				if phase in FREE_DAYS:return "rest"
+			if phase in FREE_DAYS and not flags.has("called") and near(Vector2(68,31),30):return "phone"
+			if is_instance_valid(stone) and near(stone.position,23):return "stone"
 		"Clinic":
-			if phase=="walk" and not flags.has("xu") and near(Vector2(-27,32)):return "xu"
+			if phase in FREE_DAYS and near(Vector2(-27,32)):return "xu_chat" if flags.has("xu") else "xu"
+		"Bakery":
+			if phase in FREE_DAYS and near(Vector2(12,32),25):return "he_chat"
 		"Kitchen":
 			if phase=="walk" and abs(hero.position.x+10)<78 and hero.position.y<91 and hero.position.y>25:return "table"
 			if phase=="photo" and near(Vector2(0,-6),38):return "photo"
 		"":
 			if phase=="meet" and near(outdoors.xiao.position,42):return "meet"
 			if phase=="case" and near(bag.position,40):return "case"
-			if soil.visible and flags.farm<4 and near(FIELD):return "farm"
-			if phase=="walk":
+			if phase in FREE_DAYS and flags.farm<4 and near(FIELD):return "farm"
+			if phase in FREE_DAYS:
+				if outdoors.ma.visible and near(outdoors.ma.position,26):return "ma"
 				for id in ["chen","zhou"]:
-					if not flags.has(id) and near(outdoors[id].position):return id
-				if not flags.has("boots") and near(boots.position):return "boots"
+					if outdoors[id].visible and near(outdoors[id].position):return id if not flags.has(id) else id+"_chat"
+				if outdoors.xiao.visible and near(outdoors.xiao.position,20):return "xiao_chat"
+				if boots.visible and not flags.has("boots") and near(boots.position):return "boots"
 	return ""
 
 func _process(delta):
 	objective.hide()
+	clock_label.hide()
+	marker.hide()
 	tip.hide()
 	if inside.busy or inside.panel.visible or world.guide.visible:return
 	if locked():return
@@ -214,27 +288,33 @@ func _process(delta):
 		last_room=place()
 		room_changed()
 		if locked():return
-	if phase=="walk":
-		walk_time+=delta
-		if walk_time>=120 and not dusk.night and not inside.room:
-			dusk.set_evening(true,4)
-			smoke()
-		if not inside.room and not worry and near(boots.position,62) and not flags.has("boots"):
-			worry=true
-			thought=5
+	if phase in FREE_DAYS and calendar.advance(delta):
+		schedule()
+		apply_time()
+	if not inside.room and not worry and boots.visible and near(boots.position,62) and not flags.has("boots"):
+		worry=true
+		thought=5
+	clock_label.show()
+	show_marker()
 	thought=maxf(0,thought-delta)
 	objective.text=GOALS[phase]+("   M 地图" if not inside.room else "")
+	if phase=="settle":
+		if place()=="PlayerHome":
+			objective.text="左上床边休息 · 右上旧电话 · 下方出门"
+		elif not inside.room:
+			objective.text="家门左边篱笆里按 F 试种   M 地图" if flags.farm<4 else "回家到床边休息，或继续逛逛   M 地图"
+	if phase in FREE_DAYS and calendar.minutes>=calendar.LIMIT:objective.text="夜深了，回外婆的小屋到床边休息"
 	if thought>0:objective.text="石头晒了一天，她上来会烫脚吧。"
 	if phase=="walk" and place()=="Kitchen":objective.text="靠近长桌，按 F 摆碗"
-	if phase=="night" and not inside.room and near(Vector2(576,1184),44):
+	if dusk.night and not inside.room and near(Vector2(576,1184),44):
 		objective.text="今天过得不好，可以来敲我的门。"
 	objective.reset_size()
 	objective.position=Vector2(632-objective.size.x,6)
 	objective.show()
 	focus=hotspot()
 	if focus!="":
-		var prompts={"meet":"打个招呼","case":"放倒箱子","table":"摆碗","photo":"看旧照片","sleep":"写日记，入睡","zhou":"看看接站牌","chen":"陪陈伯走一步","boots":"把红靴放到岸边","xu":"和医生说话","farm":FARM[mini(flags.farm,3)]}
-		tip.text="F  "+prompts[focus]
+		var prompts={"phone":"旧电话","rest":"休息 / 过夜","ma":"和妈妈说话","stone":"圆石头","meet":"打个招呼","case":"放倒箱子","table":"摆碗","photo":"看旧照片","sleep":"写日记，入睡","zhou":"看看接站牌","chen":"陪陈伯走一步","boots":"把红靴放到岸边","xu":"和医生说话","farm":FARM[mini(flags.farm,3)]}
+		tip.text="F  "+prompts.get(focus,"聊聊")
 		tip.reset_size()
 		var pos=hero.get_global_transform_with_canvas().origin
 		if focus in ["meet","case"]:pos=outdoors.xiao.get_global_transform_with_canvas().origin+Vector2(0,16)
@@ -242,9 +322,20 @@ func _process(delta):
 		tip.show()
 		inside.hint.hide()
 
-func smoke():
-	for obj in village.get_node("Kitchen").get_children():
-		if obj.name.begins_with("smoke"):obj.show()
+func show_marker():
+	var point
+	if inside.room:
+		if place()=="PlayerHome" and phase in ["night","settle"]:
+			point=inside.room.get_global_transform_with_canvas()*Vector2(-105,-4)
+		elif place()=="Kitchen" and phase=="photo":
+			point=inside.room.get_global_transform_with_canvas()*Vector2(0,-26)
+	elif phase=="home" or phase=="night":
+		point=village.get_node("PlayerHome").get_global_transform_with_canvas().origin-Vector2(0,98)
+	elif phase=="settle" and flags.farm<4:
+		point=soil.get_global_transform_with_canvas().origin-Vector2(0,43)
+	if point!=null and hotspot()=="" and not inside.door:
+		marker.position=(point+Vector2(-marker.size.x/2,sin(world.elapsed*3)*3)).round()
+		marker.show()
 
 func _input(event):
 	if not event is InputEventKey or not event.pressed or event.keycode==KEY_F2:return
@@ -253,13 +344,13 @@ func _input(event):
 		if dialog.visible and not event.echo:dialog.key(event.keycode)
 		return
 	if event.echo or inside.busy or inside.panel.visible or world.guide.visible:return
-	if event.keycode==KEY_N and phase!="end":
+	if event.keycode==KEY_N:
 		get_viewport().set_input_as_handled()
 	if event.keycode==KEY_E and not inside.room and dusk.nearest:
 		if dusk.nearest.get_parent().name=="PlayerHome":
 			flags.lamp=not flags.lamp
 			save()
-		elif phase!="end":
+		else:
 			get_viewport().set_input_as_handled()
 	if event.keycode==KEY_F:
 		var id=hotspot()
@@ -278,33 +369,77 @@ func room_changed():
 		"PlayerHome":
 			if phase=="home":
 				hero.position=Vector2(-9,72)
-				actor(furniture,"ma",Vector2(26,39))
+				var mother=actor(furniture,"ma",Vector2(26,39))
 				await say("home")
-				step("bread")
+				mother.queue_free()
+				calendar.minutes=555
+				step("settle")
+			if flags.has("boots") and phase in ["night","end"]:
+				stone=prop(furniture,"res://art/pebbles.png",Vector2(35,82))
 		"Bakery":
-			var baker=actor(furniture,"he",Vector2(12,32))
+			if not phase in FREE_DAYS:return
+			actor(furniture,"he",Vector2(12,32))
+			if phase=="settle" and not flags.known.has("he"):
+				await say("he_early")
+				flags.early_bakery=true
+				save()
 			if phase=="bread":
 				hero.position=Vector2(-16,70)
-				flags.bread=await say("bakery","loaves")
+				flags.bread=await say("bakery_again" if flags.has("early_bakery") else "bakery","loaves")
 				await say("plate")
 				await dialog.play(["纸袋|带上了"+data.loaves[flags.bread]+"面包。"])
 				step("walk")
-			if phase=="photo":baker.hide()
+			return
 		"Clinic":
-			if phase=="walk":actor(furniture,"xu",Vector2(-27,32))
+			if phase in FREE_DAYS:actor(furniture,"xu",Vector2(-27,32))
 		"Kitchen":
 			if phase=="photo":seat_guests()
 
-func seat_guests():
+func seat_guests(arriving=false):
 	var seats={"zhou":Vector2(-50,48),"xiao":Vector2(-10,48),"he":Vector2(30,48),"chen":Vector2(-83,68),"xu":Vector2(-50,79),"ma":Vector2(30,79)}
 	guests.clear()
 	for id in seats:
 		var guest=actor(inside.room.get_node("Furniture"),id,seats[id])
 		if id in ["ma","xu"]:guest.pose("up")
 		if id=="chen":guest.pose("right")
+		if arriving:
+			guest.hide()
 		guests.append(guest)
 
+# Guests approach the north chairs through the clear east aisle. The
+# player collision circle remains outside the furniture while seated.
+func arrive_for_dinner():
+	var duration=0.0
+	for i in guests.size():
+		var guest=guests[i]
+		var seat=guest.position
+		var pose=guest.direction
+		var path=[Vector2(seat.x,98),seat]
+		if seat.y<60:
+			path=[Vector2(55,98),Vector2(55,25),Vector2(seat.x,25),seat]
+		guest.position=Vector2(0,103)
+		var walk=create_tween()
+		var seconds=0.38*i
+		walk.tween_interval(seconds)
+		walk.tween_callback(guest.show)
+		var pos=guest.position
+		for dest in path:
+			var d=dest-pos
+			var face="up" if d.y<0 else "down"
+			if abs(d.x)>abs(d.y):face="left" if d.x<0 else "right"
+			var travel=d.length()/84.0
+			walk.tween_callback(guest.pose.bind(face,true))
+			walk.tween_property(guest,"position",dest,travel)
+			pos=dest
+			seconds+=travel
+		walk.tween_callback(guest.pose.bind(pose))
+		duration=maxf(duration,seconds)
+	await get_tree().create_timer(duration+0.12,false).timeout
+
 func act(id):
+	if id.ends_with("_chat"):
+		await say(id)
+		return
 	match id:
 		"meet":
 			var answer=await say("meet","guess")
@@ -319,27 +454,46 @@ func act(id):
 			run.tween_property(bag,"position",Vector2(895,1369),1.0)
 			await run.finished
 			girl.pose("down")
-			await say("welcome")
-			waiting=false
+			sounds.reunion()
+			await show_cg(preload("res://cg/reunion.png"),data.welcome)
+			await say("road")
+			calendar.minutes=495
 			step("home")
+			waiting=false
+		"ma":
+			await say("ma_sprout" if flags.farm==4 and plant.frame>0 else "ma_day")
+		"rest":
+			await rest()
+		"phone":
+			if await say("phone","dial")==0:
+				await say("call")
+				flags.called=true
+				save()
+		"stone":
+			await say("stone")
 		"farm":
+			if flags.farm==0 and outdoors.ma.visible and calendar.day==1:
+				await say("garden")
+			await farm_action()
 			flags.farm+=1
+			if flags.farm==4:flags.sown=calendar.day
 			refresh()
 			save()
-			if flags.farm==4:await say("water")
+			if flags.farm==4:await say("water" if calendar.day==1 and outdoors.ma.visible else "water_late")
 		"boots","zhou","chen","xu":
 			flags[id]=true
 			refresh()
+			if id=="zhou" and boots.visible:await say("zhou_bridge")
+			elif id!="boots":await say(id)
 			save()
-			if id!="boots":await say(id)
 		"table":
 			if await say("table","wait")!=0:return
-			dusk.set_evening(true,0)
-			dusk.tint.color=Color("fff2df")
-			smoke()
-			seat_guests()
+			waiting=true
+			if calendar.minutes<1100:await skip_to(1100)
+			seat_guests(true)
 			# Keep the player's collision circle out of the chair during supper.
 			hero.hide()
+			await arrive_for_dinner()
 			var seat=actor(inside.room.get_node("Furniture"),"me",Vector2(-10,79))
 			seat.pose("up")
 			var lines=[]
@@ -353,15 +507,19 @@ func act(id):
 			seat.queue_free()
 			hero.position=Vector2(60,86)
 			hero.show()
+			calendar.minutes=maxf(1140,calendar.minutes)
 			step("photo")
+			waiting=false
 		"photo":
-			flags.job=await say("photo","jobs")
+			await show_cg(preload("res://cg/festival.png"),data.festival_caption+data.photo.slice(0,7))
+			flags.job=await dialog.play(data.photo.slice(7),data.jobs)
 			await say("promise")
+			calendar.minutes=maxf(1200,calendar.minutes)
 			for guest in guests:guest.queue_free()
 			guests.clear()
 			step("night")
 		"sleep":
-			await say("diary")
+			await dialog.play(["床边日记|回村第 %d 天。"%calendar.day]+data.diary)
 			waiting=true
 			curtain.show()
 			curtain.modulate.a=0
@@ -372,3 +530,87 @@ func act(id):
 			await dialog.play(["第一章　完|回村"])
 			curtain.hide()
 			waiting=false
+
+func fade_to(alpha:float,seconds=0.28):
+	curtain.show()
+	var fade=create_tween()
+	fade.tween_property(curtain,"modulate:a",alpha,seconds)
+	await fade.finished
+	if alpha==0:curtain.hide()
+
+func show_cg(texture,lines):
+	waiting=true
+	await fade_to(1)
+	illustration.texture=texture
+	illustration.show()
+	cg_base.show()
+	dialog.cinematic=true
+	await fade_to(0)
+	await dialog.play(lines)
+	await fade_to(1)
+	dialog.cinematic=false
+	illustration.hide()
+	cg_base.hide()
+	await fade_to(0)
+	waiting=false
+
+func skip_to(minutes):
+	await fade_to(1)
+	calendar.minutes=minutes
+	refresh()
+	await fade_to(0)
+
+func rest():
+	var early=calendar.minutes<1050
+	var answer=await say("rest" if early else "rest_late","sleep_options" if early else "sleep_late")
+	if early and answer==1:
+		waiting=true
+		await skip_to(1050)
+		save()
+		waiting=false
+		return
+	if answer!=0:return
+	waiting=true
+	if calendar.minutes<1200:await skip_to(1200)
+	var first=phase=="settle"
+	if first:
+		var diary=data.first_diary.duplicate()
+		if flags.has("called"):diary+=data.call_diary
+		if flags.farm==4:diary+=data.field_diary
+		await dialog.play(diary)
+	await fade_to(1,0.45)
+	calendar.tomorrow()
+	hero.position=Vector2(-82,54)
+	world.facing="down"
+	refresh()
+	await fade_to(0,0.45)
+	if first:
+		var history=data.morning_again if flags.has("early_bakery") else data.morning_he
+		await dialog.play(data.morning_start+history+data.morning)
+		step("bread")
+	else:save()
+	waiting=false
+
+func farm_action():
+	waiting=true
+	var tools=["hoe","hoe","seeds_radish","watering_can"]
+	var tool=prop(village,"res://art/"+tools[flags.farm]+".png",FIELD+Vector2(7,-8))
+	tool.z_index=3
+	tool.rotation=0.7
+	var move=create_tween()
+	move.tween_property(tool,"rotation",-0.65,0.19)
+	for i in 6:
+		var speck=Polygon2D.new()
+		speck.polygon=PackedVector2Array([Vector2.ZERO,Vector2(2,0),Vector2(2,2),Vector2(0,2)])
+		speck.color=[Color("8eb842"),Color("9a5734"),Color("ffdd8c"),Color("8eddf6")][flags.farm]
+		speck.position=FIELD+Vector2(0,-7)
+		speck.z_index=4
+		village.add_child(speck)
+		var hop=create_tween()
+		hop.tween_property(speck,"position",FIELD+Vector2(i*3-8,-14-i%3),0.14)
+		hop.tween_property(speck,"position:y",FIELD.y-5,0.16)
+		hop.tween_callback(speck.queue_free)
+	move.tween_interval(0.16)
+	await move.finished
+	tool.queue_free()
+	waiting=false

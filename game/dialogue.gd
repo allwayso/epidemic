@@ -13,6 +13,9 @@ var choices=[]
 var selected=0
 var lines=[]
 var box:StyleBoxTexture
+var introductions={}
+var known={}
+var cinematic=false
 
 func _ready():
 	hide()
@@ -61,17 +64,38 @@ func advance():
 		return
 	var parts=lines.pop_front().split("|")
 	var who=parts[0]
-	frame.visible=NAMES.has(who)
+	var portrait_id="xiao" if who=="小女孩" else who
+	frame.visible=NAMES.has(portrait_id) and not cinematic
 	face.visible=frame.visible
 	if frame.visible:
-		face.texture=preload("res://person.gd").portrait(who,parts[2] if parts.size()>2 else "neutral")
+		face.texture=preload("res://person.gd").portrait(portrait_id,parts[2] if parts.size()>2 else "neutral")
 	box.content_margin_left=128 if frame.visible else 20
-	badge.text=NAMES.get(who,who)
+	badge.text="妈妈" if who=="ma" else NAMES.get(who,who)
+	if introductions.has(who) and not known.has(who):
+		badge.text=introductions[who]
+		known[who]=true
 	badge.position=Vector2(156 if frame.visible else 48,238)
-	badge.size=Vector2(72,28)
-	body.text=parts[1]
+	badge.reset_size()
+	badge.size=Vector2(maxf(72,badge.size.x),28)
+	body.text=wrap_line(parts[1],17 if frame.visible else 22)
 	action.text="F  继续"
 	refresh()
+
+# The 24 px monospace face fits 17 full-width characters beside a
+# portrait, or 22 in a caption. Prefer a clause boundary on long lines.
+func wrap_line(line:String,columns:int)->String:
+	if line.length()<=columns or line.contains("\n"):return line
+	var best=-1
+	var score=INF
+	for i in range(maxi(1,line.length()-columns),columns+1):
+		if line[i] in "。，、！？…」』）" or line[i-1] in "「『（":continue
+		var cost=absf(line.length()*0.5-i)
+		if line[i-1] in "。！？":cost-=5
+		elif line[i-1] in "，…":cost-=3
+		if cost<score:
+			score=cost
+			best=i
+	return line.left(best)+"\n"+line.substr(best) if best>0 else line
 
 func refresh():
 	var choosing=lines.is_empty() and not choices.is_empty()

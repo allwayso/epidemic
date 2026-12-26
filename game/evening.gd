@@ -98,7 +98,7 @@ func _physics_process(delta):
 		if diff.y>=-1 and diff.length()<best:
 			best=diff.length()
 			nearest=s
-	hint.visible=(not scene.story or not scene.story.covers_hint()) and nearest!=null and not scene.guide.visible and not scene.indoors.room and not scene.indoors.busy and scene.indoors.door==null
+	hint.visible=(not scene.story or (nearest and nearest.get_parent().name=="PlayerHome" and not scene.story.covers_hint())) and nearest!=null and not scene.guide.visible and not scene.indoors.room and not scene.indoors.busy and scene.indoors.door==null
 	if hint.visible:hint.position=nearest.global_position-Vector2(20,59)
 	# Dwell at the platform, then accelerate and brake smoothly on each loop.
 	timer=fmod(timer+delta,32.0)
