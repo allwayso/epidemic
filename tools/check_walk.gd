@@ -1,0 +1,76 @@
+extends SceneTree
+var scene
+var ui
+
+func _initialize():
+	call_deferred("run")
+
+func press(code):
+	var e=InputEventKey.new()
+	e.keycode=code
+	e.pressed=true
+	root.push_input(e)
+	e.pressed=false
+	root.push_input(e)
+
+func click(x,y):
+	var e=InputEventMouseButton.new()
+	e.position=Vector2(x,y)
+	e.button_index=MOUSE_BUTTON_LEFT
+	e.pressed=true
+	root.push_input(e,true)
+	e.pressed=false
+	root.push_input(e,true)
+
+func snap(id):
+	await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("user://walk_"+id+".png")
+
+func run():
+	scene=load("res://village.tscn").instantiate()
+	root.add_child(scene)
+	ui=scene.get_node("AnimationPreview").get_child(0)
+	await process_frame
+	press(KEY_F2)
+	assert(paused and ui.visible)
+	await process_frame
+	var elapsed=scene.elapsed
+	var previous=ui.phase
+	await process_frame
+	assert(ui.phase!=previous and elapsed==scene.elapsed)
+	press(KEY_SPACE)
+	assert(not ui.playing)
+	click(266,18)
+	assert(ui.phase==0.0)
+	await snap("grid")
+	click(421,18)
+	assert(ui.rate==0)
+	press(KEY_UP)
+	assert(ui.rate==1)
+	press(KEY_LEFT)
+	assert(ui.phase==3)
+	press(KEY_RIGHT)
+	assert(ui.phase==0)
+	click(510,130)
+	assert(ui.selected==5)
+	await snap("one")
+	press(KEY_ESCAPE)
+	assert(ui.selected==-1)
+	press(KEY_F2)
+	assert(not paused and not ui.visible)
+	scene.start_story(true)
+	await process_frame
+	press(KEY_F2)
+	assert(paused and ui.visible)
+	ui.set_process(false)
+	for id in ["all","cast0","cast5","cast2","cast6","cast4","cast1","cast3"]:
+		ui.activate(id)
+		for i in 4:
+			ui.activate("frame"+str(i))
+			ui.playing=true
+			await snap(id+"_"+str(i))
+	click(610,19)
+	assert(not paused and not ui.visible and scene.story.dialog.visible)
+	print("PASS: keyboard, mouse, all poses, focus, pause, resume, dialogue.")
+	quit()

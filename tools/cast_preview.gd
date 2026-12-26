@@ -11,19 +11,18 @@ func _initialize():
 	call_deferred("run")
 
 func check_art():
-	assert(Person.WALK.get_size()==Vector2(144,512))
+	assert(Person.WALK.get_size()==Vector2(144,672))
 	assert(Person.FACES.get_size()==Vector2(400,700))
 	for id in ORDER:
 		for mood in Person.MOODS:
 			var face=Person.portrait(id,mood)
 			assert(face.region.position.x>=0 and face.region.position.y>=0)
 		var p=Person.new(id)
-		for direction in ["up","down","side"]:
-			if direction=="side" and not id in ["me","chen"]:continue
+		for direction in ["up","down","left","right"]:
 			for i in 4:
 				p.travel=i*7
 				p.pose(direction,70)
-				assert(p.frame_coords.x==i+2)
+				assert(p.frame_coords.x==i+2 and p.flip_h==(direction=="left"))
 				var origin=p.frame_coords*Vector2i(24,32)
 				var pixels=Person.WALK.get_image().get_region(Rect2i(origin,Vector2i(24,32)))
 				assert(pixels.get_used_rect().end.y==30)

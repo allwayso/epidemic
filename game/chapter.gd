@@ -247,7 +247,7 @@ func smoke():
 		if obj.name.begins_with("smoke"):obj.show()
 
 func _input(event):
-	if not event is InputEventKey or not event.pressed:return
+	if not event is InputEventKey or not event.pressed or event.keycode==KEY_F2:return
 	if locked():
 		get_viewport().set_input_as_handled()
 		if dialog.visible and not event.echo:dialog.key(event.keycode)
@@ -301,7 +301,7 @@ func seat_guests():
 	for id in seats:
 		var guest=actor(inside.room.get_node("Furniture"),id,seats[id])
 		if id in ["ma","xu"]:guest.pose("up")
-		if id=="chen":guest.pose("side")
+		if id=="chen":guest.pose("right")
 		guests.append(guest)
 
 func act(id):

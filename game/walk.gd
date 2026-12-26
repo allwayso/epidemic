@@ -47,12 +47,20 @@ func _ready():
 	add_child(evening)
 	indoors.name="Interiors"
 	add_child(indoors)
+	var preview_only="--walk-preview" in OS.get_cmdline_user_args()
 	if "--rooms" in OS.get_cmdline_user_args():
 		room_photos()
 	if "--photos" in OS.get_cmdline_user_args():
 		photos()
-	elif not "--rooms" in OS.get_cmdline_user_args() and not "--free" in OS.get_cmdline_user_args() and not "--script" in OS.get_cmdline_args():
+	elif not preview_only and not "--rooms" in OS.get_cmdline_user_args() and not "--free" in OS.get_cmdline_user_args() and not "--script" in OS.get_cmdline_args():
 		start_story()
+	var overlay=CanvasLayer.new()
+	overlay.layer=50
+	overlay.name="AnimationPreview"
+	add_child(overlay)
+	var preview=preload("res://walk_preview.gd").new()
+	preview.standalone=preview_only
+	overlay.add_child(preview)
 
 func start_story(testing=false):
 	story=preload("res://chapter.gd").new()
@@ -63,15 +71,13 @@ func _physics_process(delta):
 	var d=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 	d+=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	if guide.visible or indoors.frozen() or (story and story.locked()): d=Vector2.ZERO
-	player.velocity=d.normalized()*(124 if Input.is_key_pressed(KEY_SHIFT) else 76)
+	player.velocity=d.normalized()*(124 if Input.is_key_pressed(KEY_SHIFT) else actor.WALK_SPEED)
 	player.move_and_slide()
 	elapsed+=delta
 	if d.x:
-		facing="side"
-		actor.flip_h=d.x<0
+		facing="left" if d.x<0 else "right"
 	elif d.y:
 		facing="up" if d.y<0 else "down"
-		actor.flip_h=false
 	actor.pose(facing,player.velocity.length())
 	pulse-=delta
 	if pulse<=0:

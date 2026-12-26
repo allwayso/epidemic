@@ -4,6 +4,8 @@ extends Sprite2D
 const IDS=["xiao","he","ma","xu","me","zhou","chen"]
 const MOODS=["neutral","happy","thinking","surprised"]
 const FACES=preload("res://cast/faces.png")
+const WALK_SPEED=76.0
+const STEP_PIXELS=7.0
 const WALK=preload("res://cast/walk.png")
 var role:int
 var clock=0.0
@@ -23,13 +25,14 @@ func _init(id:String):
 	role=IDS.find(id)
 	texture=WALK
 	hframes=6
-	vframes=16
+	vframes=IDS.size()*3
 	centered=false
 	offset=Vector2(-12,-30)
 	blink_offset=fmod(0.6+role*1.37,3.7)
 	pose("down")
 	var shadow=Sprite2D.new()
 	shadow.texture=preload("res://art/shadow_small.png")
+	shadow.modulate.a=0.34
 	shadow.show_behind_parent=true
 	shadow.position.y=-1
 	add_child(shadow)
@@ -46,11 +49,12 @@ func _process(delta):
 	show_frame()
 
 func show_frame():
-	var row=role*2+int(direction=="up")
-	if direction=="side":row=15 if IDS[role]=="chen" else 14
+	var row=role*3+int(direction=="up")
+	if direction in ["left","right"]:row=role*3+2
+	flip_h=direction=="left"
 	var column=0
 	if speed>0:
-		column=2+int(travel/7.0)%4
+		column=2+int(travel/STEP_PIXELS)%4
 	elif direction!="up" and fmod(clock+blink_offset,3.7)<0.12:
 		column=1
 	frame_coords=Vector2i(column,row)

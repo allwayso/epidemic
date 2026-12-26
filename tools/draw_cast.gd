@@ -1,7 +1,6 @@
 extends SceneTree
 
-# 24 x 32, grounded at (12,30). Each role gets front and rear strips;
-# the last two strips are profiles for the player and Chen.
+# Each 24 x 32 cell is grounded at (12,30). Front, rear and right per role.
 const ROLES=["xiao","he","ma","xu","me","zhou","chen"]
 const INK={
 	"#":"37232c","k":"331f2d","@":"fffceb","e":"99401f",
@@ -24,13 +23,14 @@ const HAIR={
 }
 var glyphs={}
 var ink={}
-var sheet=Image.create(144,512,false,Image.FORMAT_RGBA8)
+var sheet=Image.create(144,32*3*ROLES.size(),false,Image.FORMAT_RGBA8)
 var sprite:Image
 var role:String
 var rear:bool
 var side:bool
 var blink:bool
 var stride:int
+var passing:int
 var bob:int
 
 func _initialize():
@@ -45,29 +45,29 @@ func _initialize():
 				glyphs[key]=[]
 			elif line!="":
 				glyphs[key].append(line)
-	for row in 16:
-		side=row>=14
-		rear=not side and row%2==1
-		role=["me","chen"][row-14] if side else ROLES[row/2]
+	for row in ROLES.size()*3:
+		side=row%3==2
+		rear=row%3==1
+		role=ROLES[row/3]
 		palette()
 		for frame in 6:
 			sprite=Image.create(24,32,false,Image.FORMAT_RGBA8)
 			blink=frame==1
 			stride=[0,0,-1,0,1,0][frame]
+			passing=[0,0,0,-1,0,1][frame]
 			bob=1 if stride==0 else 0
 			draw_sprite()
 			sheet.blit_rect(sprite,Rect2i(0,0,24,32),Vector2i(frame*24,row*32))
 	var result=sheet.save_png("res://cast/walk.png")
 	# Large proof for reviewing one-pixel details without interpolation.
-	var proof=Image.create(168,128,false,Image.FORMAT_RGBA8)
+	var proof=Image.create(168,160,false,Image.FORMAT_RGBA8)
 	proof.fill(Color("f8dfab"))
-	for i in 7:
-		for y in 3:
-			proof.blend_rect(sheet,Rect2i(24 if y==2 else 0,(2*i+y%2)*32,24,32),Vector2i(i*24,y*32))
-	for i in 6:
-		proof.blend_rect(sheet,Rect2i(i*24,14*32,24,32),Vector2i(i*24,96))
-	proof.blend_rect(sheet,Rect2i(0,15*32,24,32),Vector2i(144,96))
-	proof.resize(1008,768,Image.INTERPOLATE_NEAREST)
+	for i in ROLES.size():
+		for y in 5:
+			var frame=[0,0,0,2,4][y]
+			var row=3*i+mini(y,2)
+			proof.blend_rect(sheet,Rect2i(frame*24,row*32,24,32),Vector2i(i*24,y*32))
+	proof.resize(1008,960,Image.INTERPOLATE_NEAREST)
 	proof.save_png("user://cast_proof.png")
 	quit(result)
 
@@ -126,12 +126,18 @@ func draw_sprite():
 		stamp(near_x,neck+3,[".##.","#sa#","#ad#",".##."])
 	if role=="me":
 		stamp(6 if side else 5 if rear else 14,hip-2+bob,[".###.","#OOo#","#oyq#","#oooq",".###."])
-		if side:side_arm(neck,stride)
-	if role=="xu":
+	if side:
+		side_arm(neck,stride)
+		if role=="xu":
+			stamp(4,neck,["#hHHhh#","#hHHhH#","#HHhhh#","#hHhh#.","#hHhh#.",".#hh#..","..##..."])
+	elif role=="xu":
 		stamp(4,neck,["#hHh","#hHh","#hHh","#hh#","#hh#",".h#.",".#.."])
 		stamp(16,neck,["hHh#","hHh#","hHh#","#hh#","#hh#",".#h.","..#."])
 	stamp(4,top,head)
-	if role=="xiao":
+	if role=="xiao" and side:
+		stamp(4,top+8,[".##.##.","#RR#RR#",".#rru#.","#HH#u#.",".#MH#.."])
+		stamp(3-stride,top+12,[".#MH#",".#Hh#","#Hh#.",".#Hh#","#rr#.","#Hh#.",".##.."])
+	elif role=="xiao":
 		for sign_x in [-1,1]:
 			var x=2 if sign_x<0 else 18
 			var offset=stride*sign_x
@@ -140,14 +146,14 @@ func draw_sprite():
 	if role=="he":stamp(1 if not rear else 16,top+4,glyphs.bow,rear)
 	if role=="chen":
 		stamp(0,top-3,glyphs.hat,rear)
-		if side:stamp(8,neck+4,[".####","#bBBb#","#bbb#","#jbB#","#bbsa#",".##ad#","...##"])
 	if blink and not rear:close_eyes(top,head)
 
 func leg(sign_x:int,hip:int):
 	var left=sign_x<0
 	var x=8 if left else 12
-	var lift=2*maxi(0,sign_x*stride)
+	var lift=2*maxi(0,sign_x*stride)+maxi(0,sign_x*passing)
 	var y=hip+2-lift
+	if lift==1:x-=sign_x
 	var boot=["#Oo#","####"]
 	if rear:boot=["#oq#","####"]
 	if role=="xiao":boot=["#Rr#","####"]
@@ -164,24 +170,64 @@ func leg(sign_x:int,hip:int):
 	stamp(x,y+cloth.size()-1,["#bj#"] if role!="xiao" else ["#rr#"],not left)
 	stamp(x,28-lift,boot,not left)
 
-func side_legs(y):
-	y+=2
+# Keep the shape of each limb consistent while changing fabric and leather.
+func tint_lines(lines:Array,keys:String,colors:String):
+	var result=[]
+	for line in lines:
+		var pixels=""
+		for ch in line:
+			var i=keys.find(ch)
+			pixels+=colors[i] if i>=0 else ch
+		result.append(pixels)
+	return result
+
+func side_legs(hip):
+	var y=hip+2
+	var colors={"xiao":"RrurRu","xu":"bjvvjq","he":"fsaqOo"}.get(role,"BbjqOo")
+	var x=10
+	var back=[]
+	var front=[]
+	if passing:
+		# One foot is under the hips. The passing foot clears the ground.
+		var planted=["#Bb#..","#Bb#..","#bb#..","#jj#..","#Ooo#.","#####."]
+		var lifted=["..#bb#","..#bb#",".#bb#.","#bj#..","#qqq#.","#####."]
+		if role=="xiao":
+			planted=planted.slice(2)
+			lifted=lifted.slice(2)
+		if passing<0:
+			stamp(8,y-2,tint_lines(lifted,"BbjqOo",colors))
+			stamp(10,y,tint_lines(planted,"BbjqOo",colors))
+		else:
+			stamp(10,y,tint_lines(planted,"BbjqOo",colors))
+			stamp(8,y-2,tint_lines(lifted,"BbjqOo",colors))
+		return
 	if stride==0:
-		stamp(11,y,["#bj#.","#bj#.","#jj#.","#jj#.","#qqq#","#####"])
-		stamp(9,y-1,["#Bb#.","#Bb#.","#bb#.","#bb#.","#jj#.","#Ooo#","#####"])
+		back=[".#bj#",".#bj#",".#jj#",".#jj#",".#qqq#",".#####"]
+		front=["#Bb#.","#Bb#.","#bb#.","#jj#.","#Ooo#","#####"]
+		x=9
 	else:
-		stamp(6,y-2,["...#bbb#","...#bbb#","..#bbj#.",".#bbj#..","#qjj#...","#oq#....",".###...."])
-		var forward=["#Bbb#..","#BBb#..",".#Bbb#.",".#Bbb#.","..#bb#.","..#jj#.","..#Ooo#","..#####"]
-		if stride>0:
-			for i in forward.size():
-				forward[i]=forward[i].replace("B","b").replace("O","q")
-		stamp(10,y-2,forward)
+		# Contact pose. Back leg lifts at the heel and the front foot lands.
+		back=["..#bbb#.","..#bbj#.",".#bbj#..","#qjj#...","#oq#....",".###...."]
+		front=["#Bbb#..",".#Bb#..",".#Bbb#.","..#jj#.","..#Ooo#","..#####"]
+		if stride<0:
+			for i in front.size():
+				front[i]=front[i].replace("B","b").replace("O","q")
+			for i in back.size():
+				back[i]=back[i].replace("b","B")
+	if role=="xiao":
+		back=back.slice(2)
+		front=front.slice(2)
+	stamp(7 if stride else 11,y-int(stride!=0),tint_lines(back,"BbjqOo",colors))
+	stamp(x,y,tint_lines(front,"BbjqOo",colors))
 
 func side_arm(y,swing):
-	if swing==0:
-		stamp(9,y+1,[".###.","#tTT#","#ttT#","#ttt#","#gtg#","#ggg#","#asa#",".#a#.","..#.."])
-	else:
-		stamp(6 if swing==1 else 10,y+1,["....###.","...#tTT#","..#tTTt#",".#tttt#.",".#ggg#..","#ass#...","#da#....",".##....."],swing<0)
+	var colors={"xiao":"Yyz","he":"wcv","ma":"wcv","xu":"wcv","zhou":"fsa","chen":"Bbj"}.get(role,"Ttg")
+	var sleeve=[".###.","#tTT#","#ttT#","#ttt#","#gtg#","#ggg#","#asa#",".#a#.","..#.."]
+	if swing:
+		sleeve=["....###.","...#tTT#","..#tTTt#",".#tttt#.",".#ggg#..","#ass#...","#da#....",".##....."]
+	if role=="xiao":sleeve.remove_at(2)
+	if role=="zhou":sleeve.insert(1,sleeve[1])
+	stamp(9-passing if not swing else 6 if swing==1 else 10,y+1,tint_lines(sleeve,"Ttg",colors),swing<0)
 
 func arm(x,y,mirror,sign_x=0):
 	var sleeve=[".###","#tTT","#Ttg","#Tt#","#gc#","#as#","#ad#",".##."]
@@ -195,6 +241,7 @@ func arm(x,y,mirror,sign_x=0):
 	for i in sleeve.size():
 		var reach=i>=sleeve.size()-3
 		var dx=sign_x if i>=2 and not reach else 0
+		if reach and passing==sign_x:dx=-sign_x
 		if reach and swing!=0:dx=-sign_x
 		if reach and not rear and swing==1:break
 		stamp(x+dx,y+i-maxi(0,swing),[sleeve[i]],mirror)
