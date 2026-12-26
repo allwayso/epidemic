@@ -52,12 +52,7 @@ func _ready():
 	hint.material=CanvasItemMaterial.new()
 	hint.material.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	hint.text=" E "
-	hint.add_theme_font_size_override("font_size",12)
-	hint.add_theme_color_override("font_color",Color("fff2ba"))
-	var bg=StyleBoxFlat.new()
-	bg.bg_color=Color("342339")
-	bg.set_corner_radius_all(3)
-	hint.add_theme_stylebox_override("normal",bg)
+	preload("res://paper.gd").style(hint)
 	hint.z_index=5
 	add_child(hint)
 	hint.hide()
@@ -103,8 +98,8 @@ func _physics_process(delta):
 		if diff.y>=-1 and diff.length()<best:
 			best=diff.length()
 			nearest=s
-	hint.visible=nearest!=null and not scene.guide.visible and not scene.indoors.room and not scene.indoors.busy and scene.indoors.door==null
-	if hint.visible:hint.position=nearest.global_position-Vector2(8,47)
+	hint.visible=(not scene.story or not scene.story.covers_hint()) and nearest!=null and not scene.guide.visible and not scene.indoors.room and not scene.indoors.busy and scene.indoors.door==null
+	if hint.visible:hint.position=nearest.global_position-Vector2(20,59)
 	# Dwell at the platform, then accelerate and brake smoothly on each loop.
 	timer=fmod(timer+delta,32.0)
 	var t=maxf(timer-8.0,0.0)

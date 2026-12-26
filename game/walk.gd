@@ -10,6 +10,7 @@ var animated := []
 var trees := []
 @onready var guide := CanvasLayer.new()
 @onready var guide_camera := Camera2D.new()
+var story
 var pulse := 0.0
 @onready var indoors=preload("res://interiors.gd").new()
 
@@ -60,11 +61,18 @@ func _ready():
 		room_photos()
 	if "--photos" in OS.get_cmdline_user_args():
 		photos()
+	elif not "--rooms" in OS.get_cmdline_user_args() and not "--free" in OS.get_cmdline_user_args() and not "--script" in OS.get_cmdline_args():
+		start_story()
+
+func start_story(testing=false):
+	story=preload("res://chapter.gd").new()
+	story.testing=testing
+	add_child(story)
 
 func _physics_process(delta):
 	var d=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 	d+=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
-	if guide.visible or indoors.frozen(): d=Vector2.ZERO
+	if guide.visible or indoors.frozen() or (story and story.locked()): d=Vector2.ZERO
 	player.velocity=d.normalized()*(124 if Input.is_key_pressed(KEY_SHIFT) else 76)
 	player.move_and_slide()
 	elapsed+=delta

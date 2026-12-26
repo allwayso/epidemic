@@ -17,7 +17,7 @@ var busy=false
 var inspectables:Array[Sprite2D]=[]
 var motion:Array[Sprite2D]=[]
 var return_position:Vector2
-var font=SystemFont.new()
+const Paper=preload("res://paper.gd")
 
 func _ready():
 	scene=get_parent()
@@ -27,24 +27,10 @@ func _ready():
 	add_child(room_camera)
 	overlay.layer=10
 	add_child(overlay)
-	font.font_names=PackedStringArray(["Microsoft YaHei","SimHei","Noto Sans CJK SC"])
-	font.antialiasing=TextServer.FONT_ANTIALIASING_GRAY
 	for label in [hint,panel,title]:
 		overlay.add_child(label)
 		label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_override("font",font)
-		label.add_theme_font_size_override("font_size",15 if label==panel else 13)
-		label.add_theme_color_override("font_color",Color("fff1cc"))
-		var style=StyleBoxFlat.new()
-		style.bg_color=Color("2d202cf5")
-		style.border_color=Color("c99b60")
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(4)
-		style.content_margin_left=9
-		style.content_margin_right=9
-		style.content_margin_top=4
-		style.content_margin_bottom=4
-		label.add_theme_stylebox_override("normal",style)
+		Paper.style(label,"parchment" if label==panel else "night")
 		label.hide()
 	overlay.add_child(shade)
 	shade.color=Color("1c1523")
@@ -65,7 +51,7 @@ func update_focus():
 	door=null
 	target=null
 	leaving=false
-	if scene.guide.visible or frozen():return
+	if scene.guide.visible or frozen() or (scene.story and scene.story.covers_hint()):return
 	if not room:
 		for key in HOMES:
 			var n=scene.get_node("Village/"+key)

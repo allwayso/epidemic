@@ -21,3 +21,19 @@ for key in ("small","medium","large"):
     name = f"shadow_{key}.png"
     shutil.copyfile(src / "light" / name, dst / name)
 (dst / "sizes.json").write_text(json.dumps(meta,indent=1))
+
+# Chapter 1: dialogue UI, portraits and matching villager sprites.
+villagers = root / "LocalAssets/03-Villagers-Portraits/art/VillagersPortraits"
+shutil.copyfile(villagers/"LICENSE.txt", dst/"Villagers.txt")
+for theme in ("parchment", "wood", "night"):
+    folder = villagers/"06_Dialogue_UI"/theme
+    shutil.copyfile(next(folder.glob("textbox_9slice*")),dst/(theme+".png"))
+    shutil.copyfile(next(folder.glob("portrait_slot*")),dst/(theme+"_frame.png"))
+for role, model in dict(xiao="twin_girl", ma="florist", he="bakers_apprentice", chen="grandpa", zhou="mechanic", xu="nurse", me="player").items():
+    for mood in ("neutral", "happy", "surprised","thinking"):
+        shutil.copyfile(villagers/"03_Portraits"/model/"single"/f"{model}_{mood}.png",dst/f"{role}_{mood}.png")
+    if role != "me":
+        for state in ("idle_down_2f","walk_up_4f","walk_down_4f"):
+            shutil.copyfile(villagers/"01_Villagers"/model/"_strips"/f"{model}_{state}.png",dst/f"{role}_{state}.png")
+
+shutil.copyfile(villagers/"04_Portrait_Frames/frame_wood_56x56_with_bg.png",dst/"portrait.png")
