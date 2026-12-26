@@ -5,7 +5,9 @@ const IDS=["xiao","he","ma","xu","me","zhou","chen"]
 const MOODS=["neutral","happy","thinking","surprised"]
 const FACES=preload("res://cast/faces.png")
 const WALK_SPEED=76.0
-const STEP_PIXELS=7.0
+const WALK_FRAMES=8
+const CYCLE_PIXELS=28.0
+const STEP_PIXELS=CYCLE_PIXELS/WALK_FRAMES
 const WALK=preload("res://cast/walk.png")
 var role:int
 var clock=0.0
@@ -24,7 +26,7 @@ static func portrait(id:String,mood:String)->AtlasTexture:
 func _init(id:String):
 	role=IDS.find(id)
 	texture=WALK
-	hframes=6
+	hframes=2+WALK_FRAMES
 	vframes=IDS.size()*3
 	centered=false
 	offset=Vector2(-12,-30)
@@ -45,7 +47,7 @@ func pose(facing:String,pixels_per_second=0.0):
 
 func _process(delta):
 	clock+=delta
-	travel+=speed*delta
+	travel=fmod(travel+speed*delta,CYCLE_PIXELS)
 	show_frame()
 
 func show_frame():
@@ -54,7 +56,7 @@ func show_frame():
 	flip_h=direction=="left"
 	var column=0
 	if speed>0:
-		column=2+int(travel/STEP_PIXELS)%4
+		column=2+int(travel/STEP_PIXELS)%WALK_FRAMES
 	elif direction!="up" and fmod(clock+blink_offset,3.7)<0.12:
 		column=1
 	frame_coords=Vector2i(column,row)

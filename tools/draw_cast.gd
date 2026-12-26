@@ -23,14 +23,17 @@ const HAIR={
 }
 var glyphs={}
 var ink={}
-var sheet=Image.create(144,32*3*ROLES.size(),false,Image.FORMAT_RGBA8)
+var sheet=Image.create(240,32*3*ROLES.size(),false,Image.FORMAT_RGBA8)
 var sprite:Image
 var role:String
 var rear:bool
 var side:bool
 var blink:bool
-var stride:int
-var passing:int
+# 0 contact, 1 weight transfer, 2 passing, 3 push-off, then swap feet.
+var beat:int
+var half:int
+var swing:int
+var sway:int
 var bob:int
 
 func _initialize():
@@ -50,12 +53,15 @@ func _initialize():
 		rear=row%3==1
 		role=ROLES[row/3]
 		palette()
-		for frame in 6:
+		for frame in 10:
 			sprite=Image.create(24,32,false,Image.FORMAT_RGBA8)
 			blink=frame==1
-			stride=[0,0,-1,0,1,0][frame]
-			passing=[0,0,0,-1,0,1][frame]
-			bob=1 if stride==0 else 0
+			var cycle=frame-2
+			beat=cycle%4 if cycle>=0 else -1
+			half=0 if cycle<0 else -1 if cycle<4 else 1
+			swing=half*[2,1,0,-1][beat]
+			sway=half*[0,1,1,1][beat]
+			bob=[1,2,1,0][beat] if cycle>=0 else 1
 			draw_sprite()
 			sheet.blit_rect(sprite,Rect2i(0,0,24,32),Vector2i(frame*24,row*32))
 	var result=sheet.save_png("res://cast/walk.png")
@@ -64,11 +70,16 @@ func _initialize():
 	proof.fill(Color("f8dfab"))
 	for i in ROLES.size():
 		for y in 5:
-			var frame=[0,0,0,2,4][y]
+			var frame=[0,0,0,2,6][y]
 			var row=3*i+mini(y,2)
 			proof.blend_rect(sheet,Rect2i(frame*24,row*32,24,32),Vector2i(i*24,y*32))
 	proof.resize(1008,960,Image.INTERPOLATE_NEAREST)
 	proof.save_png("user://cast_proof.png")
+	var cycle_proof=Image.create(24*8,32*21,false,Image.FORMAT_RGBA8)
+	cycle_proof.fill(Color("b3cd87"))
+	cycle_proof.blend_rect(sheet,Rect2i(48,0,192,672),Vector2i.ZERO)
+	cycle_proof.resize(768,2688,Image.INTERPOLATE_NEAREST)
+	cycle_proof.save_png("user://walk_cycle.png")
 	quit(result)
 
 func palette():
@@ -111,23 +122,36 @@ func draw_sprite():
 	var head=glyphs[key]
 	var top=neck+2-head.size()
 	if role=="chen":top+=2
+	# Hood sits behind the two braids. Keep the shadow under both shoulders
+	# as the sleeves and ribbons move in opposite directions.
+	if child:
+		if side:stamp(6,neck,["###","###","###","###","###",".##"])
+		else:stamp(6,neck-1,["############","############","###......###"])
 	if side:
 		side_legs(hip)
-		if stride!=0:side_arm(neck,-stride)
+		if swing!=0:side_arm(neck,-swing)
 	else:
 		for sign_x in [-1,1]:
 			leg(sign_x,hip)
 			var reach=8 if broad else 6 if child else 7
-			arm(10+reach if sign_x>0 else 11-reach,neck+1,sign_x>0,sign_x)
+			arm(9+reach if sign_x>0 else 11-reach,neck+1,sign_x)
 	var coat=glyphs["coat_"+key]
+	# Compress one fold at the waist during weight transfer. The hem
+	# should not swallow the trailing shoe when the body comes down.
+	if bob==2:
+		coat=coat.duplicate()
+		coat.remove_at(coat.size()-3)
 	stamp(12-coat[1].length()/2,neck,coat)
-	if not side and not rear and stride:
-		var near_x=15 if stride==1 else 5
-		stamp(near_x,neck+3,[".##.","#sa#","#ad#",".##."])
+	if not side and not rear and swing:
+		# The near hand moves one pixel towards the collar per beat. The
+		# cuff overlaps the sleeve, so no single floating hand is drawn.
+		var near_x=15 if swing>0 else 5
+		var wrist_y=neck+(6 if broad else 3 if child else 5)-abs(swing)+1
+		stamp(near_x,wrist_y,["###.","#sa#","#ad#",".##."],swing<0)
 	if role=="me":
 		stamp(6 if side else 5 if rear else 14,hip-2+bob,[".###.","#OOo#","#oyq#","#oooq",".###."])
 	if side:
-		side_arm(neck,stride)
+		side_arm(neck,swing)
 		if role=="xu":
 			stamp(4,neck,["#hHHhh#","#hHHhH#","#HHhhh#","#hHhh#.","#hHhh#.",".#hh#..","..##..."])
 	elif role=="xu":
@@ -136,13 +160,13 @@ func draw_sprite():
 	stamp(4,top,head)
 	if role=="xiao" and side:
 		stamp(4,top+8,[".##.##.","#RR#RR#",".#rru#.","#HH#u#.",".#MH#.."])
-		stamp(3-stride,top+12,[".#MH#",".#Hh#","#Hh#.",".#Hh#","#rr#.","#Hh#.",".##.."])
+		stamp(3-sway,top+12,[".#MH#",".#Hh#","#Hh#.",".#Hh#","#rr#.","#Hh#.",".##.."])
 	elif role=="xiao":
 		for sign_x in [-1,1]:
 			var x=2 if sign_x<0 else 18
-			var offset=stride*sign_x
+			var offset=mini(0,sway*sign_x)
 			stamp(x,top+9,[".##.","#RR#","#ru#","##h#","#MH#",".#h#"],sign_x>0)
-			stamp(x+stride,top+14+offset,[".Hh#","#Hh#",".#H#","#rr#",".#h#",".##."] if sign_x<0 else [".Hh#","#rr#",".#h#",".##."],sign_x>0)
+			stamp(x+sway,top+14+offset,[".Hh#","#Hh#",".#H#","#rr#",".#h#",".##."] if sign_x<0 else [".Hh#","#rr#",".#h#",".##."],sign_x>0)
 	if role=="he":stamp(1 if not rear else 16,top+4,glyphs.bow,rear)
 	if role=="chen":
 		stamp(0,top-3,glyphs.hat,rear)
@@ -151,9 +175,12 @@ func draw_sprite():
 func leg(sign_x:int,hip:int):
 	var left=sign_x<0
 	var x=8 if left else 12
-	var lift=2*maxi(0,sign_x*stride)+maxi(0,sign_x*passing)
+	var free=sign_x==half
+	var lift=[2,1,2,1][beat] if free else 0
+	if role in ["xiao","xu"]:lift=mini(lift,1)
 	var y=hip+2-lift
-	if lift==1:x-=sign_x
+	if free and beat==2:x-=sign_x
+	if free and beat==1:x+=sign_x
 	var boot=["#Oo#","####"]
 	if rear:boot=["#oq#","####"]
 	if role=="xiao":boot=["#Rr#","####"]
@@ -166,6 +193,8 @@ func leg(sign_x:int,hip:int):
 	elif role=="he":cloth=["#ooo","#oqo","#ssq","#ss#"]
 	elif role=="ma":cloth=["#gtg","#gtg","#bbj","#bb#"]
 	elif role=="chen":cloth=["#Bbj","#Bbj","#cBj","#bb#"] if left else cloth
+	# Bridge the inside of the knee to the pelvis when the boot swings in.
+	if lift:stamp(x,y-2,["#bb#","#bb#"])
 	stamp(x,y-1,cloth,not left)
 	stamp(x,y+cloth.size()-1,["#bj#"] if role!="xiao" else ["#rr#"],not left)
 	stamp(x,28-lift,boot,not left)
@@ -184,67 +213,79 @@ func tint_lines(lines:Array,keys:String,colors:String):
 func side_legs(hip):
 	var y=hip+2
 	var colors={"xiao":"RrurRu","xu":"bjvvjq","he":"fsaqOo"}.get(role,"BbjqOo")
-	var x=10
-	var back=[]
-	var front=[]
-	if passing:
-		# One foot is under the hips. The passing foot clears the ground.
-		var planted=["#Bb#..","#Bb#..","#bb#..","#jj#..","#Ooo#.","#####."]
-		var lifted=["..#bb#","..#bb#",".#bb#.","#bj#..","#qqq#.","#####."]
-		if role=="xiao":
-			planted=planted.slice(2)
-			lifted=lifted.slice(2)
-		if passing<0:
-			stamp(8,y-2,tint_lines(lifted,"BbjqOo",colors))
-			stamp(10,y,tint_lines(planted,"BbjqOo",colors))
-		else:
-			stamp(10,y,tint_lines(planted,"BbjqOo",colors))
-			stamp(8,y-2,tint_lines(lifted,"BbjqOo",colors))
-		return
-	if stride==0:
-		back=[".#bj#",".#bj#",".#jj#",".#jj#",".#qqq#",".#####"]
-		front=["#Bb#.","#Bb#.","#bb#.","#jj#.","#Ooo#","#####"]
-		x=9
-	else:
-		# Contact pose. Back leg lifts at the heel and the front foot lands.
-		back=["..#bbb#.","..#bbj#.",".#bbj#..","#qjj#...","#oq#....",".###...."]
-		front=["#Bbb#..",".#Bb#..",".#Bbb#.","..#jj#.","..#Ooo#","..#####"]
-		if stride<0:
-			for i in front.size():
-				front[i]=front[i].replace("B","b").replace("O","q")
-			for i in back.size():
-				back[i]=back[i].replace("b","B")
+	var ground=[]
+	var free=[]
+	var gx=9
+	var fx=11
+	var lift=0
+	match beat:
+		-1:
+			ground=["#Bb#.","#Bb#.","#bb#.","#jj#.","#Ooo#","#####"]
+			free=[".#bj#",".#bj#",".#jj#",".#jj#",".#qqq#",".#####"]
+		0:
+			gx=10
+			fx=6
+			lift=1
+			ground=["#Bbb#...",".#Bb#...",".#Bbb#..","..#bb#..","..#jjoO#","..######"]
+			free=["...#Bbb#","...#Bbj#","..#Bbj#.",".#jjj#..","#Ooq#...",".###...."]
+		1:
+			gx=10
+			fx=6
+			lift=2
+			ground=["#Bb#...",".#Bb#..",".#Bbb#.",".#jj#..",".#Ooo#.",".#####."]
+			free=["...#Bbb#","...#Bbj#","..#bbj#.",".#qjj#..",".#Oo#...",".###...."]
+		2:
+			gx=10
+			fx=8
+			lift=2
+			ground=["#Bb#..","#Bb#..","#bb#..","#jj#..","#Ooo#.","#####."]
+			free=["..#Bbb#","..#BBb#","..#Bbb#",".#bbj#.",".#Ooo#.",".#####."]
+		3:
+			gx=8
+			fx=11
+			lift=1
+			ground=["..#Bbj#",".#Bbj#.",".#bb#..","#bj#...","#Oo#...","####..."]
+			free=["#Bbb#..","#BBbb#.",".#Bbb#.",".#jj#..",".#Ooo#.",".#####."]
 	if role=="xiao":
-		back=back.slice(2)
-		front=front.slice(2)
-	stamp(7 if stride else 11,y-int(stride!=0),tint_lines(back,"BbjqOo",colors))
-	stamp(x,y,tint_lines(front,"BbjqOo",colors))
+		ground=ground.slice(2)
+		free=free.slice(2)
+	# Paint the far leg first. Its outline stays behind the nearer knee.
+	for near in [false,true]:
+		var planted=near==(half>=0)
+		var shades=colors if near else colors[1]+colors[1]+colors[2]+colors[3]+colors[3]+colors[5]
+		var leg_pixels=tint_lines(ground if planted else free,"BbjqOo",shades)
+		stamp(gx if planted else fx,y if planted else y-lift,leg_pixels)
 
-func side_arm(y,swing):
+func side_arm(y,amount):
 	var colors={"xiao":"Yyz","he":"wcv","ma":"wcv","xu":"wcv","zhou":"fsa","chen":"Bbj"}.get(role,"Ttg")
-	var sleeve=[".###.","#tTT#","#ttT#","#ttt#","#gtg#","#ggg#","#asa#",".#a#.","..#.."]
-	if swing:
-		sleeve=["....###.","...#tTT#","..#tTTt#",".#tttt#.",".#ggg#..","#ass#...","#da#....",".##....."]
+	var sleeve=[]
+	var x=9
+	match abs(amount):
+		0:sleeve=[".###.","#tTT#","#ttT#","#ttt#","#gtg#","#ggg#","#asa#",".#a#.","..#.."]
+		1:
+			x=7 if amount>0 else 9
+			sleeve=["...###.","..#tTT#","..#ttT#",".#tttg#",".#gtg#.",".#gg#..","#asa#..","#da#...",".##...."]
+		2:
+			x=6 if amount>0 else 9
+			sleeve=["....###.","...#tTT#","..#tTTt#",".#tttt#.",".#ggg#..","#ass#...","#da#....",".##....."]
 	if role=="xiao":sleeve.remove_at(2)
 	if role=="zhou":sleeve.insert(1,sleeve[1])
-	stamp(9-passing if not swing else 6 if swing==1 else 10,y+1,tint_lines(sleeve,"Ttg",colors),swing<0)
+	stamp(x,y+1,tint_lines(sleeve,"Ttg",colors),amount<0)
 
-func arm(x,y,mirror,sign_x=0):
+func arm(x,y,sign_x):
 	var sleeve=[".###","#tTT","#Ttg","#Tt#","#gc#","#as#","#ad#",".##."]
 	match role:
 		"xiao":sleeve=[".###","#YYy","#Yyz","#yz#","#sa#",".##."]
 		"zhou":sleeve=[".###","#ass","#ffs","#fs#","#sa#","#sa#","#ss#","#sa#","#ad#",".##."]
 		"chen":sleeve=[".###","#bBB","#BBb","#bb#","#bb#","#bj#","#sa#",".##."]
 		"he","ma","xu":sleeve=[".###","#wwc","#wwc","#wc#","#cv#","#sa#","#ad#",".##."]
-	if sign_x==1:x-=1
-	var swing=stride*sign_x
+	var reach=swing*sign_x
 	for i in sleeve.size():
-		var reach=i>=sleeve.size()-3
-		var dx=sign_x if i>=2 and not reach else 0
-		if reach and passing==sign_x:dx=-sign_x
-		if reach and swing!=0:dx=-sign_x
-		if reach and not rear and swing==1:break
-		stamp(x+dx,y+i-maxi(0,swing),[sleeve[i]],mirror)
+		var wrist=i>=sleeve.size()-3
+		var dx=sign_x if i>=2 and not wrist else 0
+		if wrist and reach>0:dx=-sign_x
+		if wrist and not rear and reach>0:break
+		stamp(x+dx,y+i-maxi(0,reach-1),[sleeve[i]],sign_x>0)
 
 func close_eyes(y:int,head:Array):
 	for j in head.size():

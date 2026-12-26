@@ -83,7 +83,7 @@ func display_frame():
 func _process(delta):
 	if not playing:return
 	var old=int(phase)
-	phase=fmod(phase+delta*Person.WALK_SPEED*RATES[rate]/Person.STEP_PIXELS,4.0)
+	phase=fmod(phase+delta*Person.WALK_SPEED*RATES[rate]/Person.STEP_PIXELS,Person.WALK_FRAMES)
 	if old!=int(phase):display_frame()
 
 func activate(key:String):
@@ -91,7 +91,7 @@ func activate(key:String):
 		"play":playing=not playing
 		"prev","next":
 			playing=false
-			phase=posmod(int(phase)+(1 if key=="next" else -1),4)
+			phase=posmod(int(phase)+(1 if key=="next" else -1),Person.WALK_FRAMES)
 		"close":
 			close()
 			return
@@ -181,12 +181,11 @@ func toolbar():
 	label("春见村",50,18,GOLD)
 	rect(77,12,1,12,LINE)
 	label("四向步行",110,18)
-	transport("prev",157,-1)
-	transport("play",184,1)
-	transport("next",217,1)
-	for i in 4:
-		button("frame"+str(i),257+i*24,22,"0"+str(i+1),int(phase)==i)
-	label("速度",387,18)
+	transport("prev",145,-1)
+	transport("play",172,1)
+	transport("next",205,1)
+	for i in Person.WALK_FRAMES:
+		button("frame"+str(i),238+i*20,18,"0"+str(i+1),int(phase)==i)
 	for i in RATES.size():
 		button("rate"+str(i),406+i*42,40,["0.25×","0.5×","1×","1.5×"][i],rate==i)
 	button("close",588,44,"关闭")

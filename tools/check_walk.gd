@@ -41,7 +41,7 @@ func run():
 	assert(ui.phase!=previous and elapsed==scene.elapsed)
 	press(KEY_SPACE)
 	assert(not ui.playing)
-	click(266,18)
+	click(247,18)
 	assert(ui.phase==0.0)
 	await snap("grid")
 	click(421,18)
@@ -49,7 +49,7 @@ func run():
 	press(KEY_UP)
 	assert(ui.rate==1)
 	press(KEY_LEFT)
-	assert(ui.phase==3)
+	assert(ui.phase==7)
 	press(KEY_RIGHT)
 	assert(ui.phase==0)
 	click(510,130)
@@ -66,8 +66,10 @@ func run():
 	ui.set_process(false)
 	for id in ["all","cast0","cast5","cast2","cast6","cast4","cast1","cast3"]:
 		ui.activate(id)
-		for i in 4:
-			ui.activate("frame"+str(i))
+		for i in 8:
+			click(247+i*20,18)
+			assert(ui.phase==i and not ui.playing)
+			for actor in ui.actors:assert(actor.frame_coords.x==i+2)
 			ui.playing=true
 			await snap(id+"_"+str(i))
 	click(610,19)
